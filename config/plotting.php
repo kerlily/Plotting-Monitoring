@@ -40,37 +40,10 @@ return [
         'Tumpang Tindih' => false,
     ],
 
-    'wa' => [
-        'dengan_ba' => <<<'TXT'
-Yth. Bapak/Ibu {nama},
-
-Berkas permohonan plotting Anda telah *SELESAI* diproses.
-
-Nomor berkas: {nomor_berkas}
-Kecamatan: {kecamatan}
-Desa/Kelurahan: {desa}
-{jenis_hak} No. {nomor_hak}
-Hasil: {hasil}
-
-Silakan datang ke Kantor Pertanahan Kabupaten Batang untuk pengambilan hasil. Jam layanan: {jadwal}.
-
-Terima kasih.
-TXT,
-
-        'tanpa_ba' => <<<'TXT'
-Yth. Bapak/Ibu {nama},
-
-Berkas permohonan plotting Anda telah diperiksa dan *TIDAK DAPAT DIPROSES*.
-
-Nomor berkas: {nomor_berkas}
-Kecamatan: {kecamatan}
-Desa/Kelurahan: {desa}
-{jenis_hak} No. {nomor_hak}
-Hasil pemeriksaan: {hasil}
-
-Silakan periksa kembali data Anda atau hubungi Kantor Pertanahan Kabupaten Batang untuk keterangan lebih lanjut. Jam layanan: {jadwal}.
-
-Terima kasih.
-TXT,
+    'lacak' => [
+        // hasil Valid / Penataan Batas (ada Berita Acara)
+        'pesan_selesai' => 'Berkas Anda telah selesai. Silakan datang ke Kantor Pertanahan Kabupaten Batang pada jam layanan dengan membawa nomor berkas ini untuk pengambilan hasil.',
+        // hasil Tidak Dapat Diproses / Tumpang Tindih
+        'pesan_selesai_tanpa_ba' => 'Pemeriksaan berkas Anda telah selesai. Silakan datang ke Kantor Pertanahan Kabupaten Batang pada jam layanan dengan membawa nomor berkas ini untuk mendapatkan keterangan hasilnya.',
     ],
 ];

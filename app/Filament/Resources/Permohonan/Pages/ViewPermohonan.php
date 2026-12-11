@@ -37,7 +37,6 @@ class ViewPermohonan extends ViewRecord
             $this->aksiRevisi(),
             $this->aksiPratinjau(),
             $this->aksiSetujui(),
-            $this->aksiKirimWa()
         ];
     }
 
@@ -202,15 +201,6 @@ class ViewPermohonan extends ViewRecord
                 'Berkas disetujui dan selesai'));
     }
 
-        private function aksiKirimWa(): Action
-    {
-        return Action::make('kirimWa')
-            ->label(fn () => $this->record->notif_wa_at ? 'Kirim WA Lagi' : 'Kirim WA ke Pemohon')
-            ->icon('heroicon-o-chat-bubble-left-right')
-            ->color('success')
-            ->visible(fn () => $this->boleh('kirimWa'))
-            ->url(fn () => route('wa.kirim', $this->record), shouldOpenInNewTab: true);
-    }
 
 
 }

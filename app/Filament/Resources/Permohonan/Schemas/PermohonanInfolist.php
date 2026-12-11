@@ -31,9 +31,7 @@ class PermohonanInfolist
                     ->formatStateUsing(fn ($state, $record) => "No. {$state} / {$record->tahun_su}"),
                 TextEntry::make('keperluan'),
                 TextEntry::make('petugas.name')->label('Petugas Pemetaan')->placeholder('Belum ditugaskan'),
-                TextEntry::make('notif_wa_at')->label('Pemohon diberi tahu')
-                    ->dateTime('d M Y H:i')->placeholder('Belum')
-                    ->visible(fn ($record) => $record->status === \App\Enums\StatusPermohonan::Selesai),
+
             ]),
 
             Section::make('Hasil Plotting')->columns(3)

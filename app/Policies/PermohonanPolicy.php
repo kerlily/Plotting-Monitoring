@@ -57,13 +57,4 @@ class PermohonanPolicy
         return $u->wilayah_id !== null && $u->wilayah_id === $p->wilayah_id;
     }
 
-        public function kirimWa(User $u, Permohonan $p): bool
-    {
-        if ($p->status !== S::Selesai) {
-            return false;
-        }
-
-        return ($u->isKoordinator() && $this->wilayahSama($u, $p))
-            || ($u->isPetugas() && $p->petugas_id === $u->id);
-    }
 }

@@ -30,10 +30,19 @@
         .tombol:disabled { opacity:.6 }
         .hp { position:absolute; left:-9999px; height:0; overflow:hidden }
         .nomor { font:700 24px ui-monospace,Consolas,monospace; background:#eef4ef; padding:12px; border-radius:6px; text-align:center; color:var(--hijau); letter-spacing:.05em }
-    </style>
+        .menu { display:flex; gap:4px; padding-bottom:10px; font-size:14px }
+        .menu a { color:#fff; opacity:.8; text-decoration:none; padding:6px 12px; border-radius:6px }
+        .menu a.on { opacity:1; background:rgba(255,255,255,.15); font-weight:600 }
+   </style>
 </head>
 <body>
-<header><div class="wrap"><small>Kantor Pertanahan Kabupaten Batang</small><h1>Formulir Plotting</h1></div></header>
+<header>
+    <div class="wrap"><small>Kantor Pertanahan Kabupaten Batang</small><h1>Formulir Plotting</h1></div>
+    <nav class="wrap menu">
+        <a href="{{ route('formulir') }}" @class(['on' => request()->routeIs('formulir')])>Ajukan Permohonan</a>
+        <a href="{{ route('lacak') }}" @class(['on' => request()->routeIs('lacak', 'lacak.cari')])>Lacak Berkas</a>
+    </nav>
+</header>
 <main class="wrap">@yield('konten')</main>
 </body>
 </html>

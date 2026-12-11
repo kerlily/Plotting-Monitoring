@@ -10,5 +10,6 @@
     @endif
     <p class="bantu">Jadwal penerimaan: {{ $jadwal }}.</p>
     @include('publik._jam')
+    <p style="margin-top:12px"><a href="{{ route('lacak') }}">Lacak berkas Anda</a> (bisa dilakukan kapan saja)</p>
 </section>
 @endsection

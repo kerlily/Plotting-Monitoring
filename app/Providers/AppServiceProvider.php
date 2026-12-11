@@ -32,5 +32,15 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(30)->by('j:' . $r->ip())->response($tolak),
             ];
         });
+        RateLimiter::for('lacak-publik', function (Request $r) {
+            $tolak = fn () => back()->withInput($r->only('nomor_berkas'))->withErrors([
+                'umum' => 'Terlalu banyak percobaan dari jaringan Anda. Coba lagi beberapa menit lagi.',
+            ]);
+
+            return [
+                Limit::perMinute(10)->by('lm:' . $r->ip())->response($tolak),
+                Limit::perHour(60)->by('lj:' . $r->ip())->response($tolak),
+            ];
+        });
     }
 }

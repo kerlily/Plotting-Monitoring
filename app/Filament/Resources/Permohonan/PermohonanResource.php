@@ -41,15 +41,11 @@ class PermohonanResource extends Resource
             $u->isPetugas() => [S::Ditugaskan, S::Revisi],
             default => null,
         };
-    if (! $status) {
+        if (! $status) {
             return null;
         }
 
-        $n = Permohonan::visibleTo($u)
-            ->where(fn (Builder $q) => $q
-                ->whereIn('status', $status)
-                ->orWhere(fn (Builder $q) => $q->where('status', S::Selesai)->whereNull('notif_wa_at')))
-            ->count();
+        $n = Permohonan::visibleTo($u)->whereIn('status', $status)->count();
 
         return $n ? (string) $n : null;
     }

@@ -32,7 +32,7 @@
             <div class="penuh">
                 <label for="nomor_wa">Nomor WhatsApp</label>
                 <div class="wa"><span>+62</span><input id="nomor_wa" name="nomor_wa" inputmode="tel" maxlength="12" placeholder="81234567890" value="{{ old('nomor_wa') }}"></div>
-                <p class="bantu">Tanpa angka 0 di depan. Hasil plotting akan diberitahukan ke nomor ini.</p>
+                <p class="bantu">Tanpa angka 0 di depan. 4 digit terakhir nomor ini dipakai untuk melacak berkas.</p>
                 @error('nomor_wa')<p class="err">{{ $message }}</p>@enderror
             </div>
         </div>
