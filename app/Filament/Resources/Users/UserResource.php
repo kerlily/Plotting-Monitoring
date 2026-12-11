@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserResource extends Resource
 {
@@ -28,31 +29,18 @@ class UserResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Pengaturan';
 
-    public static function canViewAny(): bool
-    {
-        return auth()->user()?->role === 'ADMIN';
-    }
+public static function getEloquentQuery(): Builder
+{
+    $q = parent::getEloquentQuery()->with('wilayah');
+    $u = auth()->user();
 
-    public static function canCreate(): bool
-    {
-        return auth()->user()?->role === 'ADMIN';
-    }
-
-    public static function canEdit($record): bool
-    {
-        return auth()->user()?->role === 'ADMIN';
-    }
-
-    public static function canDelete($record): bool
-    {
-        return auth()->user()?->role === 'ADMIN'
-            && auth()->id() !== $record->id;
-    }
-
-    public static function canDeleteAny(): bool
-    {
-        return false;
-    }
+    return match (true) {
+        $u->isAdmin() => $q,
+        $u->isKasi() => $q->where('wilayah_id', $u->wilayah_id ?? 0)
+                          ->whereIn('role', ['KOORDINATOR', 'PETUGAS']),
+        default => $q->whereRaw('1 = 0'),
+    };
+}
 
     public static function form(Schema $schema): Schema
     {

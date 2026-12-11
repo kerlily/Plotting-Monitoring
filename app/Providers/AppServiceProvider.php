@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +22,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        RateLimiter::for('form-publik', function (Request $r) {
+            $tolak = fn () => back()->withInput()->withErrors([
+                'umum' => 'Terlalu banyak percobaan dari jaringan Anda. Coba lagi beberapa menit lagi.',
+            ]);
+
+            return [
+                Limit::perMinute(5)->by('m:' . $r->ip())->response($tolak),
+                Limit::perHour(30)->by('j:' . $r->ip())->response($tolak),
+            ];
+        });
     }
 }

@@ -8,6 +8,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use App\Models\User;
 
 class UserForm
 {
@@ -29,25 +30,19 @@ class UserForm
 
                 Select::make('role')
                     ->label('Role')
-                    ->options([
-                        'ADMIN' => 'Admin',
-                        'KASI' => 'Kasi',
-                        'KOORDINATOR' => 'Koordinator',
-                        'PETUGAS' => 'Petugas',
-                    ])
+                    ->options(fn (): array => auth()->user()->roleYangBolehDiatur())
                     ->required()
-                    ->live(),
+                    ->live()
+                    ->disabled(fn (?User $record): bool => $record?->is(auth()->user()) ?? false),
 
                 Select::make('wilayah_id')
                     ->label('Wilayah Penempatan')
-                    ->options(fn (): array => Wilayah::query()
-                        ->orderBy('kode')
-                        ->pluck('nama', 'id')
-                        ->all())
-                    ->searchable()
-                    ->preload()
-                    ->placeholder('Pilih wilayah')
-                    ->required(fn (Get $get): bool => $get('role') !== 'ADMIN'),
+                    ->helperText('Penempatan utama. Tidak berubah walau petugas ditugaskan ke wilayah lain.')
+                    ->options(fn (): array => Wilayah::query()->orderBy('kode')->pluck('nama', 'id')->all())
+                    ->default(fn () => auth()->user()->isKasi() ? auth()->user()->wilayah_id : null)
+                    ->disabled(fn (): bool => auth()->user()->isKasi())
+                    ->visible(fn (Get $get): bool => $get('role') !== 'ADMIN')
+                    ->required(fn (Get $get): bool => ! auth()->user()->isKasi() && $get('role') !== 'ADMIN'),
 
                 TextInput::make('password')
                     ->label('Password')
@@ -60,7 +55,7 @@ class UserForm
                 Toggle::make('is_active')
                     ->label('Akun Aktif')
                     ->default(true)
-                    ->required(),
+                    ->disabled(fn (?User $record): bool => $record?->is(auth()->user()) ?? false),
             ]);
     }
 }

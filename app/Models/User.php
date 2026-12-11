@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Notifications\Notifiable;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'name',
@@ -51,4 +52,29 @@ class User extends Authenticatable implements FilamentUser
                 'PETUGAS',
             ], true);
     }
+
+    public function isAdmin(): bool { return $this->role === 'ADMIN'; }
+public function isKasi(): bool { return $this->role === 'KASI'; }
+public function isKoordinator(): bool { return $this->role === 'KOORDINATOR'; }
+public function isPetugas(): bool { return $this->role === 'PETUGAS'; }
+
+public function tugas(): HasMany
+{
+    return $this->hasMany(Permohonan::class, 'petugas_id');
+}
+
+public const ROLES = [
+    'ADMIN' => 'Admin',
+    'KASI' => 'Kasi',
+    'KOORDINATOR' => 'Koordinator',
+    'PETUGAS' => 'Petugas',
+];
+public function roleYangBolehDiatur(): array
+{
+    return match (true) {
+        $this->isAdmin() => self::ROLES,
+        $this->isKasi() => array_intersect_key(self::ROLES, array_flip(['KOORDINATOR', 'PETUGAS'])),
+        default => [],
+    };
+}
 }

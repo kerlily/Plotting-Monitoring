@@ -1,0 +1,41 @@
+<?php
+
+return [
+    'layanan' => [
+        'hari' => [1, 2, 3, 4, 5],
+        'buka' => '08:00',
+        'tutup' => '15:00',
+        'abaikan' => (bool) env('PLOTTING_ABAIKAN_JAM', false),
+    ],
+
+    'upload_max_kb' => 2048,
+
+    'upload' => [
+        'su' => [
+            'ext' => ['pdf', 'jpg', 'jpeg', 'png'],
+            'mime' => ['application/pdf', 'image/jpeg', 'image/png'],
+        ],
+        'koordinat' => [
+            'ext' => ['pdf', 'jpg', 'jpeg', 'png', 'txt', 'csv', 'xls', 'xlsx', 'dxf', 'kml'],
+            'mime' => [
+                'application/pdf', 'image/jpeg', 'image/png',
+                'text/plain', 'text/csv', 'application/csv',
+                'application/vnd.ms-excel',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'image/vnd.dxf', 'application/dxf',
+                'text/xml', 'application/xml', 'application/vnd.google-earth.kml+xml',
+            ],
+        ],
+    ],
+
+    'jenis_hak' => ['Hak Milik', 'Hak Guna Usaha', 'Hak Pakai', 'Hak Guna Bangunan', 'Hak Wakaf', 'Hak Pengelolaan'],
+    'keperluan' => ['Jual Beli', 'Hibah', 'Waris', 'Pemecahan', 'Penggabungan', 'Roya', 'Hak Tanggungan', 'Lainnya'],
+
+        // true = dibuatkan Berita Acara PDF (Step 6), false = hanya pemberitahuan
+    'hasil_validasi' => [
+        'Valid Tekstual dan Spasial' => true,
+        'Penataan Batas' => true,
+        'Tidak Dapat Diproses (Koordinat Salah)' => false,
+        'Tumpang Tindih' => false,
+    ],
+];

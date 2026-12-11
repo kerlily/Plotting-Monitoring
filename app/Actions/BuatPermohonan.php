@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Actions;
+
+use App\Enums\StatusPermohonan;
+use App\Models\Permohonan;
+use App\Models\Wilayah;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use App\Support\NamaFile;
+
+class BuatPermohonan
+{
+    public function __invoke(array $data, UploadedFile $su, UploadedFile $koordinat): Permohonan
+    {
+        $tersimpan = [];
+
+        try {
+            return DB::transaction(function () use ($data, $su, $koordinat, &$tersimpan) {
+                // 1. Kunci baris wilayah: submit lain ke wilayah ini menunggu sampai transaksi selesai
+                $wilayah = Wilayah::whereKey($data['wilayah_id'])->lockForUpdate()->firstOrFail();
+
+                $aktif = Permohonan::where('wilayah_id', $wilayah->id)->aktif()->count();
+                if ($aktif >= $wilayah->kuota_aktif) {
+                    throw ValidationException::withMessages([
+                        'wilayah_id' => "Antrean {$wilayah->nama} sedang penuh ({$aktif}/{$wilayah->kuota_aktif}). "
+                            . 'Silakan ajukan kembali setelah ada berkas yang selesai.',
+                    ]);
+                }
+
+                // 2. Cegah permohonan ganda untuk hak yang sama
+                $ganda = Permohonan::aktif()->where([
+                    'desa_id' => $data['desa_id'],
+                    'jenis_hak' => $data['jenis_hak'],
+                    'nomor_hak' => $data['nomor_hak'],
+                ])->first();
+                if ($ganda) {
+                    throw ValidationException::withMessages([
+                        'nomor_hak' => "{$data['jenis_hak']} No. {$data['nomor_hak']} di desa ini masih diproses "
+                            . "dengan nomor berkas {$ganda->nomor_berkas}.",
+                    ]);
+                }
+
+                // 3. Nomor berkas dari counter yang dikunci
+                $tahun = (int) now()->year;
+                DB::table('nomor_berkas')->insertOrIgnore(['tahun' => $tahun, 'terakhir' => 0]);
+                $urut = (int) DB::table('nomor_berkas')->where('tahun', $tahun)->lockForUpdate()->value('terakhir') + 1;
+                DB::table('nomor_berkas')->where('tahun', $tahun)->update(['terakhir' => $urut]);
+
+                // 4. Simpan permohonan (status diset eksplisit, bukan dari input)
+                $p = new Permohonan($data + [
+                    'tahun' => $tahun,
+                    'nomor_urut' => $urut,
+                    'nomor_berkas' => sprintf('PLOT/%05d/%d', $urut, $tahun),
+                ]);
+                $p->status = StatusPermohonan::Baru;
+                $p->save();
+
+                // 5. File: nama acak, folder privat
+                foreach (['SU' => $su, 'KOORDINAT' => $koordinat] as $jenis => $file) {
+                    $path = $file->store("permohonan/{$tahun}/{$p->id}", 'local');
+                    $tersimpan[] = $path;
+
+                    $p->lampiran()->create([
+                        'jenis' => $jenis,
+                        'disk' => 'local',
+                        'path' => $path,
+                        'nama_asli' => NamaFile::aman($file->getClientOriginalName()),
+                        'mime' => $file->getMimeType(),
+                        'ukuran' => $file->getSize(),
+                    ]);
+                }
+
+                $p->riwayat()->create([
+                    'aktor' => 'Pemohon',
+                    'status' => StatusPermohonan::Baru,
+                    'catatan' => 'Permohonan diterima, menunggu penugasan koordinator',
+                ]);
+
+                return $p;
+            });
+        } catch (\Throwable $e) {
+            // transaksi batal, jadi file yang sudah tertulis ikut dihapus
+            foreach ($tersimpan as $path) {
+                Storage::disk('local')->delete($path);
+            }
+            throw $e;
+        }
+    }
+
+}

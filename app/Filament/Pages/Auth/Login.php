@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Auth;
 
+use Illuminate\Validation\ValidationException;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -27,11 +28,20 @@ class Login extends BaseLogin
             ->statePath('data');
     }
 
-    protected function getCredentialsFromFormData(array $data): array
+
+protected function getCredentialsFromFormData(array $data): array
+{
+    return [
+        'nip' => $data['nip'],
+        'password' => $data['password'],
+        'is_active' => true, // akun nonaktif otomatis gagal login, pesannya sama
+    ];
+}
+
+    protected function throwFailureValidationException(): never
     {
-        return [
-            'nip' => $data['nip'],
-            'password' => $data['password'],
-        ];
+        throw ValidationException::withMessages([
+            'data.nip' => 'NIP atau password salah.',
+        ]);
     }
 }
