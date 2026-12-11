@@ -1,6 +1,10 @@
 @extends('layouts.publik')
 
 @section('konten')
+<div class="kartu" style="padding:12px 16px;font-size:14px">
+    Jadwal penerimaan berkas: <b>{{ $jadwal }}</b>.
+    @include('publik._jam')
+</div>
 @if ($errors->any())
     <div class="alert">
         {{ $errors->first('umum') ?: 'Periksa kembali isian yang ditandai.' }}

@@ -14,7 +14,10 @@ class FormulirController extends Controller
     public function index()
     {
         if ($alasan = JamLayanan::alasanTutup()) {
-            return view('publik.tutup', compact('alasan'));
+            $buka = JamLayanan::bukaBerikutnya();
+            $jadwal = JamLayanan::jadwal();
+
+            return view('publik.tutup', compact('alasan', 'buka', 'jadwal'));
         }
 
         $terisi = Permohonan::aktif()
@@ -37,12 +40,14 @@ class FormulirController extends Controller
                 ])->values(),
             ]);
 
-        return view('publik.formulir', compact('wilayah'));
+        $jadwal = JamLayanan::jadwal();
+
+        return view('publik.formulir', compact('wilayah', 'jadwal'));
     }
 
     public function store(StorePermohonanRequest $request, BuatPermohonan $buat)
     {
-        if (JamLayanan::alasanTutup()) {
+        if (JamLayanan::alasanTutup(untukKirim: true)) {
             return redirect()->route('formulir');
         }
 

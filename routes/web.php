@@ -4,6 +4,7 @@ use App\Http\Controllers\FormulirController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LampiranController;
 use App\Http\Controllers\PratinjauBeritaAcaraController;
+use App\Http\Controllers\KirimWaController;
 
 Route::get('/', [FormulirController::class, 'index'])->name('formulir');
 Route::post('/permohonan', [FormulirController::class, 'store'])
@@ -18,3 +19,7 @@ Route::get('/permohonan/{permohonan}/pratinjau-ba', PratinjauBeritaAcaraControll
     ->middleware(['auth', 'throttle:20,1'])
     ->whereNumber('permohonan')
     ->name('berita-acara.pratinjau');
+Route::get('/permohonan/{permohonan}/kirim-wa', KirimWaController::class)
+    ->middleware(['auth', 'throttle:30,1'])
+    ->whereNumber('permohonan')
+    ->name('wa.kirim');

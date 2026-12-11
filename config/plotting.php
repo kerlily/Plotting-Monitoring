@@ -4,7 +4,8 @@ return [
     'layanan' => [
         'hari' => [1, 2, 3, 4, 5],
         'buka' => '08:00',
-        'tutup' => '15:00',
+        'tutup' => '14:00',
+        'toleransi_menit' => 10,
         'abaikan' => (bool) env('PLOTTING_ABAIKAN_JAM', false),
     ],
 
@@ -37,5 +38,39 @@ return [
         'Penataan Batas' => true,
         'Tidak Dapat Diproses (Koordinat Salah)' => false,
         'Tumpang Tindih' => false,
+    ],
+
+    'wa' => [
+        'dengan_ba' => <<<'TXT'
+Yth. Bapak/Ibu {nama},
+
+Berkas permohonan plotting Anda telah *SELESAI* diproses.
+
+Nomor berkas: {nomor_berkas}
+Kecamatan: {kecamatan}
+Desa/Kelurahan: {desa}
+{jenis_hak} No. {nomor_hak}
+Hasil: {hasil}
+
+Silakan datang ke Kantor Pertanahan Kabupaten Batang untuk pengambilan hasil. Jam layanan: {jadwal}.
+
+Terima kasih.
+TXT,
+
+        'tanpa_ba' => <<<'TXT'
+Yth. Bapak/Ibu {nama},
+
+Berkas permohonan plotting Anda telah diperiksa dan *TIDAK DAPAT DIPROSES*.
+
+Nomor berkas: {nomor_berkas}
+Kecamatan: {kecamatan}
+Desa/Kelurahan: {desa}
+{jenis_hak} No. {nomor_hak}
+Hasil pemeriksaan: {hasil}
+
+Silakan periksa kembali data Anda atau hubungi Kantor Pertanahan Kabupaten Batang untuk keterangan lebih lanjut. Jam layanan: {jadwal}.
+
+Terima kasih.
+TXT,
     ],
 ];

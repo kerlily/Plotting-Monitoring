@@ -18,8 +18,8 @@
     .data td { padding: 1px 6px; vertical-align: top; }
     .peta { position: relative; width: 120mm; height: 120mm; margin: 8px auto 0; border: 1px solid #000; }
     .peta .isi { position: absolute; left: 1mm; top: 1mm; width: 118mm; height: 118mm; text-align: center; }
-    .cap { position: absolute; right: -8mm; top: 8mm; transform: rotate(-12deg); border: 3px double; padding: 4px 12px;
-           font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 26pt; background: #fff; }
+    .cap { display: inline-block; border: 3px double; padding: 4px 12px; margin-left: 20px;
+       font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 26pt; background: #fff; }
     .cap.v { color: #1d4ed8; border-color: #1d4ed8; }
     .cap.p { color: #dc2626; border-color: #dc2626; font-size: 20pt; }
     .validasi { text-align: center; margin-top: 6px; }
@@ -27,13 +27,14 @@
     .ttd td { width: 50%; text-align: center; vertical-align: top; padding: 0 24px; }
     .ruang { height: 55px; }
     .garis { border-top: 1px solid #000; width: 80%; margin: 2px auto 0; padding-top: 2px; }
-    .draf { position: absolute; top: 120mm; left: 25mm; font-family: Helvetica, sans-serif; font-size: 96pt;
-            color: #d4d4d4; transform: rotate(-30deg); }
+    .draf { position: absolute; top: 120mm; left: 40mm; font-family: Helvetica, sans-serif; font-size: 96pt;
+        color: #d4d4d4; transform: rotate(-30deg); }
+
 </style>
 </head>
 <body>
 <div class="frame">
-    @if ($draf)<div class="draf">DRAF</div>@endif
+     @if ($draf)<div class="draf">DRAF</div>@endif
 
     <div class="top">
         <table><tr>
@@ -55,8 +56,19 @@
 
     <h1>BERITA ACARA PLOTTING DAN VALIDASI BIDANG TANAH</h1>
 
-    <table class="data">
-        <tr><td>Nama Pemohon</td><td>:</td><td>{{ $p->nama_pemohon }}</td></tr>
+        <table class="data">
+        <tr>
+            <td>Nama Pemohon</td>
+            <td>:</td>
+            <td>{{ $p->nama_pemohon }}</td>
+            <td rowspan="3" style="vertical-align: middle;"> <!-- rowspan 3 agar tingginya mencakup 3 baris -->
+                @if ($p->hasil_validasi === 'Penataan Batas')
+                    <span class="cap p">PENATAAN BATAS</span>
+                @else
+                    <span class="cap v">VALID</span>
+                @endif
+            </td>
+        </tr>
         <tr><td>Nama Kuasa</td><td>:</td><td>{{ $p->nama_kuasa }}</td></tr>
         <tr><td>Nomor Hak</td><td>:</td><td>{{ $p->jenis_hak }} No. {{ $p->nomor_hak }}</td></tr>
         <tr><td>Kecamatan</td><td>:</td><td>{{ $judulKec }}</td></tr>
@@ -69,11 +81,6 @@
         <div class="isi">
             <img src="{{ $gambar['src'] }}" style="width:{{ $gambar['w'] }}mm;height:{{ $gambar['h'] }}mm;margin-top:{{ $gambar['top'] }}mm">
         </div>
-        @if ($p->hasil_validasi === 'Penataan Batas')
-            <span class="cap p">PENATAAN BATAS</span>
-        @else
-            <span class="cap v">VALID</span>
-        @endif
     </div>
 
     <div class="validasi">Hasil Validasi : <b>{{ $p->hasil_validasi }}</b></div>
