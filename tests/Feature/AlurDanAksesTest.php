@@ -34,31 +34,30 @@ class AlurDanAksesTest extends TestCase
         $this->fail('Seharusnya ditolak oleh policy.');
     }
 
-    public function test_alur_lengkap_dengan_revisi_dan_petugas_lintas_wilayah(): void
+    public function test_alur_lengkap_dengan_revisi(): void
     {
         $w1 = $this->wilayah('W01');
         $koor = $this->user('KOORDINATOR', $w1);
-        $pinjam = $this->user('PETUGAS', $this->wilayah('W02')); // penempatan wilayah lain
+        $petugas = $this->user('PETUGAS', $w1);
         $p = $this->ajukan($w1);
 
         $this->assertSame(S::Baru, $p->status);
 
-        $this->alur->tugaskan($p, $koor, $pinjam->id);
+        $this->alur->tugaskan($p, $koor, $petugas->id);
         $p->refresh();
         $this->assertSame(S::Ditugaskan, $p->status);
-        $this->assertSame($pinjam->id, $p->petugas_id);
-        $this->assertStringContainsString('dipinjam dari', $p->riwayat()->first()->catatan);
-        $this->assertSame($this->wilayah('W02')->id, $pinjam->fresh()->wilayah_id); // penempatan utama tetap
+        $this->assertSame($petugas->id, $p->petugas_id);
+        $this->assertSame('Ditugaskan ke ' . $petugas->name, $p->riwayat()->first()->catatan);
 
-        $this->alur->mulai($p, $pinjam);
-        $this->alur->serahkan($p, $pinjam, ['hasil_validasi' => 'Tumpang Tindih']);
+        $this->alur->mulai($p, $petugas);
+        $this->alur->serahkan($p, $petugas, ['hasil_validasi' => 'Tumpang Tindih']);
         $this->assertSame(S::Diperiksa, $p->fresh()->status);
 
         $this->alur->mintaRevisi($p, $koor, 'Koordinat tidak sesuai, cek ulang');
         $this->assertSame(S::Revisi, $p->fresh()->status);
 
-        $this->alur->mulai($p, $pinjam);
-        $this->alur->serahkan($p, $pinjam, ['hasil_validasi' => 'Tumpang Tindih', 'catatan' => 'Sudah diperbaiki']);
+        $this->alur->mulai($p, $petugas);
+        $this->alur->serahkan($p, $petugas, ['hasil_validasi' => 'Tumpang Tindih', 'catatan' => 'Sudah diperbaiki']);
 
         $this->alur->setujui($p, $koor, 'Sudah benar');
         $p->refresh();
@@ -68,6 +67,22 @@ class AlurDanAksesTest extends TestCase
         $this->assertSame($koor->id, $p->disetujui_oleh);
         // Baru, tugaskan, mulai, serahkan, revisi, mulai, serahkan, setujui
         $this->assertSame(8, $p->riwayat()->count());
+    }
+
+    public function test_petugas_wilayah_lain_tidak_bisa_ditugaskan(): void
+    {
+        $w1 = $this->wilayah('W01');
+        $koor = $this->user('KOORDINATOR', $w1);
+        $luar = $this->user('PETUGAS', $this->wilayah('W02'));
+        $p = $this->ajukan($w1);
+
+        try {
+            $this->alur->tugaskan($p, $koor, $luar->id);
+            $this->fail('Petugas wilayah lain seharusnya ditolak.');
+        } catch (ValidationException) {
+            $this->assertNull($p->fresh()->petugas_id);
+            $this->assertSame(S::Baru, $p->fresh()->status);
+        }
     }
 
     public function test_urutan_status_tidak_bisa_dilompati(): void

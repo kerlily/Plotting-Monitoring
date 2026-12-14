@@ -31,36 +31,33 @@ class AlurPermohonan
         'max' => ':attribute terlalu panjang.',
     ];
 
-    public function tugaskan(Permohonan $p, User $aktor, int $petugasId): void
-    {
-        $this->jalankan($p, $aktor, 'tugaskan', function (Permohonan $p) use ($aktor, $petugasId) {
-            $petugas = User::with('wilayah')->whereKey($petugasId)
-                ->where('role', 'PETUGAS')->where('is_active', true)->first();
+ public function tugaskan(Permohonan $p, User $aktor, int $petugasId): void
+{
+    $this->jalankan($p, $aktor, 'tugaskan', function (Permohonan $p) use ($aktor, $petugasId) {
+        $petugas = User::whereKey($petugasId)
+            ->where('role', 'PETUGAS')
+            ->where('is_active', true)
+            ->where('wilayah_id', $p->wilayah_id)   // hanya petugas wilayah berkas ini
+            ->first();
 
-            if (! $petugas) {
-                $this->gagal('Petugas tidak ditemukan atau sudah nonaktif.');
-            }
-            if ($p->petugas_id === $petugas->id) {
-                $this->gagal('Berkas sudah ditugaskan ke petugas ini.');
-            }
+        if (! $petugas) {
+            $this->gagal('Petugas tidak ditemukan, sudah nonaktif, atau bukan dari wilayah ini.');
+        }
+        if ($p->petugas_id === $petugas->id) {
+            $this->gagal('Berkas sudah ditugaskan ke petugas ini.');
+        }
 
-            $lama = $p->petugas?->name;
-            $p->forceFill([
-                'petugas_id' => $petugas->id,
-                'ditugaskan_oleh' => $aktor->id,
-                'ditugaskan_at' => now(),
-                'status' => S::Ditugaskan,
-            ]);
+        $lama = $p->petugas?->name;
+        $p->forceFill([
+            'petugas_id' => $petugas->id,
+            'ditugaskan_oleh' => $aktor->id,
+            'ditugaskan_at' => now(),
+            'status' => S::Ditugaskan,
+        ]);
 
-            $catatan = ($lama ? "Dialihkan dari {$lama} ke " : 'Ditugaskan ke ') . $petugas->name;
-            if ($petugas->wilayah_id !== $p->wilayah_id) {
-                $catatan .= ' (dipinjam dari ' . ($petugas->wilayah?->nama ?? 'wilayah lain') . ')';
-            }
-
-            return $catatan;
-        });
-    }
-
+        return ($lama ? "Dialihkan dari {$lama} ke " : 'Ditugaskan ke ') . $petugas->name;
+    });
+}
     public function mulai(Permohonan $p, User $aktor): void
     {
         $this->jalankan($p, $aktor, 'mulai', function (Permohonan $p) {

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('judul', 'Formulir Plotting') — Kantah Kab. Batang</title>
+    <link rel="icon" href="{{ asset('images/logo-bpn.png') }}">
     <style>
         :root { --hijau:#1d6b45; --teks:#1c2a22; --abu:#5b6660; --garis:#d9ddd6; --latar:#f7f6f2; --merah:#b42318 }
         * { box-sizing:border-box }
@@ -33,11 +34,16 @@
         .menu { display:flex; gap:4px; padding-bottom:10px; font-size:14px }
         .menu a { color:#fff; opacity:.8; text-decoration:none; padding:6px 12px; border-radius:6px }
         .menu a.on { opacity:1; background:rgba(255,255,255,.15); font-weight:600 }
+        .hdr { display:flex; align-items:center; gap:14px }
+        .logo { width:52px; height:52px; object-fit:contain; background:#fff; border-radius:8px; padding:4px; flex-shrink:0 }
    </style>
 </head>
 <body>
 <header>
-    <div class="wrap"><small>Kantor Pertanahan Kabupaten Batang</small><h1>Formulir Plotting</h1></div>
+    <div class="wrap hdr">
+        <img src="{{ asset('images/logo-bpn.png') }}" alt="Logo Kementerian ATR/BPN" class="logo">
+        <div><small>Kantor Pertanahan Kabupaten Batang</small><h1>Formulir Plotting</h1></div>
+    </div>
     <nav class="wrap menu">
         <a href="{{ route('formulir') }}" @class(['on' => request()->routeIs('formulir')])>Ajukan Permohonan</a>
         <a href="{{ route('lacak') }}" @class(['on' => request()->routeIs('lacak', 'lacak.cari')])>Lacak Berkas</a>

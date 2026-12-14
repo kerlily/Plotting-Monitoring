@@ -26,15 +26,14 @@ class BebanPetugas extends TableWidget
     {
         return $table
             ->heading('Beban Petugas')
-            ->description('Berkas aktif per petugas, termasuk berkas dari wilayah lain. Urut dari yang paling sedikit bebannya.')
+            ->description('Berkas aktif per petugas di wilayah Anda. Urut dari yang paling sedikit bebannya.')
             ->query(function (): Builder {
                 $u = auth()->user();
 
                 return User::query()
                     ->where('role', 'PETUGAS')
                     ->where('is_active', true)
-                    // koordinator boleh meminjam petugas wilayah lain, jadi tidak difilter
-                    ->when($u->isKasi(), fn (Builder $q) => $q->where('wilayah_id', $u->wilayah_id ?? 0))
+                    ->when(! $u->isAdmin(), fn (Builder $q) => $q->where('wilayah_id', $u->wilayah_id ?? 0))
                     ->with('wilayah')
                     ->withCount([
                         'tugas as ditugaskan' => fn (Builder $q) => $q->where('status', S::Ditugaskan),

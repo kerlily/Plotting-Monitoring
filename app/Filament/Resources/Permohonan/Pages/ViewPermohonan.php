@@ -75,17 +75,17 @@ class ViewPermohonan extends ViewRecord
             ->visible(fn () => $this->boleh('tugaskan'))
             ->schema([
                 Select::make('petugas_id')->label('Petugas')
-                    ->options(fn () => User::query()
-                        ->where('role', 'PETUGAS')->where('is_active', true)
-                        ->with('wilayah')
-                        ->withCount(['tugas as beban' => fn ($q) => $q->aktif()])
-                        ->orderBy('name')->get()
-                        ->mapWithKeys(fn (User $u) => [
-                            $u->id => "{$u->name} · {$u->wilayah?->nama} · {$u->beban} berkas aktif",
-                        ]))
-                    ->searchable()
-                    ->required()
-                    ->helperText('Petugas wilayah lain boleh dipilih. Penempatan utamanya tidak berubah.'),
+    ->options(fn () => User::query()
+        ->where('role', 'PETUGAS')->where('is_active', true)
+        ->where('wilayah_id', $this->record->wilayah_id)
+        ->withCount(['tugas as beban' => fn ($q) => $q->aktif()])
+        ->orderBy('name')->get()
+        ->mapWithKeys(fn (User $u) => [
+            $u->id => "{$u->name} · {$u->beban} berkas aktif",
+        ]))
+    ->searchable()
+    ->required()
+    ->helperText('Hanya petugas dari wilayah berkas ini.'),
             ])
             ->action(fn (array $data, Action $action) => $this->eksekusi($action,
                 fn (AlurPermohonan $alur, User $u) => $alur->tugaskan($this->record, $u, (int) $data['petugas_id']),
