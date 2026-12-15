@@ -24,20 +24,20 @@ class AntreanWilayah extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Antrean per Wilayah')
-            ->description('Berkas yang belum selesai dibanding kuota. Kalau penuh, pemohon belum bisa mengajukan ke wilayah itu.')
+            ->heading('Kuota Harian per Wilayah')
+            ->description('Permohonan masuk hari ini dibanding kuota harian. Reset otomatis tiap hari.')
             ->query(function (): Builder {
                 $u = auth()->user();
 
                 return Wilayah::query()
                     ->when(! $u->isAdmin(), fn (Builder $q) => $q->whereKey($u->wilayah_id ?? 0))
-                    ->withCount(['permohonan as aktif_count' => fn (Builder $q) => $q->aktif()])
+                    ->withCount(['permohonan as aktif_count' => fn (Builder $q) => $q->hariIni()])
                     ->orderBy('kode');
             })
             ->columns([
                 TextColumn::make('nama')->label('Wilayah'),
                 TextColumn::make('aktif_count')
-                    ->label('Antrean aktif')
+                    ->label('Terisi hari ini')
                     ->formatStateUsing(fn ($state, Wilayah $r) => "{$state} / {$r->kuota_aktif}")
                     ->badge()
                     ->color(fn (Wilayah $r) => match (true) {

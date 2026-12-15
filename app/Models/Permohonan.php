@@ -42,6 +42,12 @@ class Permohonan extends Model
     {
         return $q->where('status', '!=', StatusPermohonan::Selesai);
     }
+
+    public function scopeHariIni(Builder $q): Builder
+   {
+        return $q->whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()]);
+    }
+
     public function scopeVisibleTo(Builder $q, User $u): Builder
 {
     return match (true) {

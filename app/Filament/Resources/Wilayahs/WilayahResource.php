@@ -34,7 +34,7 @@ class WilayahResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->withCount(['kecamatan', 'permohonan as aktif_count' => fn ($q) => $q->aktif()])
+            ->withCount(['kecamatan', 'permohonan as aktif_count' => fn ($q) => $q->hariIni()])
             ->orderBy('kode');
     }
 
@@ -43,8 +43,8 @@ class WilayahResource extends Resource
         return $schema->components([
             TextInput::make('kode')->label('Kode')->disabled()->dehydrated(false),
             TextInput::make('nama')->label('Nama Wilayah')->required()->maxLength(100),
-            TextInput::make('kuota_aktif')->label('Kuota antrean aktif')
-                ->helperText('Batas permohonan yang belum selesai. Pemohon baru tidak bisa mengajukan ke wilayah ini kalau sudah penuh.')
+            TextInput::make('kuota_aktif')->label('Kuota per hari')
+                ->helperText('Batas permohonan baru per hari per wilayah. Reset otomatis tiap hari.')
                 ->required()->integer()->minValue(1)->maxValue(1000),
         ]);
     }
@@ -56,8 +56,8 @@ class WilayahResource extends Resource
                 TextColumn::make('kode')->label('Kode'),
                 TextColumn::make('nama')->label('Wilayah'),
                 TextColumn::make('kecamatan_count')->label('Kecamatan'),
-                TextColumn::make('aktif_count')->label('Antrean aktif'),
-                TextColumn::make('kuota_aktif')->label('Kuota'),
+                TextColumn::make('aktif_count')->label('Terisi hari ini'),
+                TextColumn::make('kuota_aktif')->label('Kuota per hari'),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([]);

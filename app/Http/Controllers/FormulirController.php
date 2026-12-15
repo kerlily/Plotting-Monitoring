@@ -20,7 +20,7 @@ class FormulirController extends Controller
             return view('publik.tutup', compact('alasan', 'buka', 'jadwal'));
         }
 
-        $terisi = Permohonan::aktif()
+        $terisi = Permohonan::hariIni()
             ->selectRaw('wilayah_id, COUNT(*) AS n')
             ->groupBy('wilayah_id')
             ->pluck('n', 'wilayah_id');

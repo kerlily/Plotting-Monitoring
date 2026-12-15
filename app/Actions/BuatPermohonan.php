@@ -23,11 +23,12 @@ class BuatPermohonan
                 // 1. Kunci baris wilayah: submit lain ke wilayah ini menunggu sampai transaksi selesai
                 $wilayah = Wilayah::whereKey($data['wilayah_id'])->lockForUpdate()->firstOrFail();
 
-                $aktif = Permohonan::where('wilayah_id', $wilayah->id)->aktif()->count();
-                if ($aktif >= $wilayah->kuota_aktif) {
+                // Kuota per hari: yang dihitung semua permohonan masuk hari ini, selesai atau belum
+                $hariIni = Permohonan::where('wilayah_id', $wilayah->id)->hariIni()->count();
+                if ($hariIni >= $wilayah->kuota_aktif) {
                     throw ValidationException::withMessages([
-                        'wilayah_id' => "Antrean {$wilayah->nama} sedang penuh ({$aktif}/{$wilayah->kuota_aktif}). "
-                            . 'Silakan ajukan kembali setelah ada berkas yang selesai.',
+                        'wilayah_id' => "Kuota {$wilayah->nama} hari ini sudah penuh ({$hariIni}/{$wilayah->kuota_aktif}). "
+                            . 'Silakan ajukan kembali besok.',
                     ]);
                 }
 
@@ -90,5 +91,4 @@ class BuatPermohonan
             throw $e;
         }
     }
-
 }

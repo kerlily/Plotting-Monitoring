@@ -13,28 +13,25 @@ class KuotaDanDuplikatTest extends TestCase
 {
     use RefreshDatabase, MembuatData;
 
-    public function test_antrean_penuh_ditolak_dan_slot_terbuka_setelah_selesai(): void
+    public function test_kuota_harian_tidak_terbuka_karena_selesai_dan_reset_besok(): void
     {
         $w1 = $this->wilayah('W01');
         $w1->update(['kuota_aktif' => 2]);
 
         $pertama = $this->ajukan($w1);
         $this->ajukan($w1);
+        $pertama->forceFill(['status' => S::Selesai])->save(); // selesai tidak membuka slot
 
         try {
             $this->ajukan($w1);
-            $this->fail('Pengajuan ke-3 seharusnya ditolak karena antrean penuh.');
+            $this->fail('Pengajuan ke-3 hari ini seharusnya ditolak.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('wilayah_id', $e->errors());
         }
-        $this->assertSame(2, Permohonan::count());
 
-        // wilayah lain tidak terpengaruh
-        $this->ajukan($this->wilayah('W02'));
-        $this->assertSame(3, Permohonan::count());
+        $this->ajukan($this->wilayah('W02')); // wilayah lain tidak terpengaruh
 
-        // satu berkas selesai, slot terbuka lagi
-        $pertama->forceFill(['status' => S::Selesai])->save();
+        $this->travel(1)->day(); // besok kuota reset
         $this->ajukan($w1);
         $this->assertSame(4, Permohonan::count());
     }

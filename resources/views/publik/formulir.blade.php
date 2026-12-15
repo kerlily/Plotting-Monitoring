@@ -49,7 +49,7 @@
                         @php $penuh = $w['terisi'] >= $w['kuota']; @endphp
                         <option value="{{ $w['id'] }}" @selected(old('wilayah_id') == $w['id']) @disabled($penuh)>
                             {{ $w['nama'] }}: {{ collect($w['kecamatan'])->pluck('nama')->join(', ') }}
-                            ({{ $penuh ? 'antrean penuh' : 'sisa ' . ($w['kuota'] - $w['terisi']) . ' slot' }})
+                            ({{ $penuh ? 'kuota hari ini penuh' : 'sisa ' . ($w['kuota'] - $w['terisi']) . ' slot hari ini' }})
                         </option>
                     @endforeach
                 </select>

@@ -229,14 +229,6 @@ class ImporZite extends Command
         $this->table(['Status', 'Jumlah'], collect($rencana)->countBy(fn ($x) => $x['alur']['status']->getLabel())
             ->map(fn ($n, $s) => [$s, $n])->values());
 
-        $aktifBaru = collect($rencana)->filter(fn ($x) => $x['alur']['status'] !== S::Selesai)->countBy(fn ($x) => $x['data']['wilayah_id']);
-        foreach ($wilayah as $w) {
-            $total = Permohonan::where('wilayah_id', $w->id)->aktif()->count() + ($aktifBaru[$w->id] ?? 0);
-            if ($total >= $w->kuota_aktif) {
-                $this->warn("{$w->nama}: {$total} berkas aktif, kuota {$w->kuota_aktif}. Form publik untuk wilayah ini akan tertutup sampai antrean berkurang.");
-            }
-        }
-
         if ($this->option('uji')) {
             $this->info('Mode uji: tidak ada yang disimpan.');
 
