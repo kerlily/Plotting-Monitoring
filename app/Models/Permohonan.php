@@ -35,6 +35,7 @@ class Permohonan extends Model
     public function kecamatan(): BelongsTo { return $this->belongsTo(Kecamatan::class); }
     public function desa(): BelongsTo { return $this->belongsTo(Desa::class); }
     public function petugas(): BelongsTo { return $this->belongsTo(User::class, 'petugas_id'); }
+    public function penugas(): BelongsTo { return $this->belongsTo(User::class, 'ditugaskan_oleh'); }
     public function riwayat(): HasMany { return $this->hasMany(RiwayatPermohonan::class)->latest('id'); }
     public function lampiran(): HasMany { return $this->hasMany(Lampiran::class); }
 

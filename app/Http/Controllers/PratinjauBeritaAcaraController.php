@@ -21,8 +21,15 @@ class PratinjauBeritaAcaraController extends Controller
             404
         );
 
-        $pdf = $ba->render($permohonan, $user->isKoordinator() ? $user : null, draf: true);
+        $koordinator = $user->isKoordinator() ? $user : $permohonan->penugas;
+            if ($koordinator && ! $user->isKoordinator()
+                && (! $koordinator->is_active
+                    || ! $koordinator->isKoordinator()
+                    || $koordinator->wilayah_id !== $permohonan->wilayah_id)) {
+                $koordinator = null;
+            }
 
+            $pdf = $ba->render($permohonan, $koordinator, draf: true);
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="draf-berita-acara.pdf"',
