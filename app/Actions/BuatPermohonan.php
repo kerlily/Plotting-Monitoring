@@ -4,28 +4,29 @@ namespace App\Actions;
 
 use App\Enums\StatusPermohonan;
 use App\Models\Permohonan;
+use App\Models\User;
 use App\Models\Wilayah;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use App\Support\NamaFile;
 
 class BuatPermohonan
 {
-    public function __invoke(array $data, UploadedFile $su, UploadedFile $koordinat): Permohonan
+    /** $penginput diisi kalau diinput pegawai dari panel; null = form publik. */
+    public function __invoke(array $data, UploadedFile $su, UploadedFile $koordinat, ?User $penginput = null): Permohonan
     {
         $tersimpan = [];
 
         try {
-            return DB::transaction(function () use ($data, $su, $koordinat, &$tersimpan) {
+            return DB::transaction(function () use ($data, $su, $koordinat, $penginput, &$tersimpan) {
                 // 1. Kunci baris wilayah: submit lain ke wilayah ini menunggu sampai transaksi selesai
                 $wilayah = Wilayah::whereKey($data['wilayah_id'])->lockForUpdate()->firstOrFail();
 
-                // Kuota per hari: yang dihitung semua permohonan masuk hari ini, selesai atau belum
+                // Kuota hanya untuk form publik (input pegawai bebas). Yang dihitung semua permohonan masuk hari ini, selesai atau belum
                 $hariIni = Permohonan::where('wilayah_id', $wilayah->id)->hariIni()->count();
-                if ($hariIni >= $wilayah->kuota_aktif) {
+                if (! $penginput && $hariIni >= $wilayah->kuota_aktif) {
                     throw ValidationException::withMessages([
                         'wilayah_id' => "Kuota {$wilayah->nama} hari ini sudah penuh ({$hariIni}/{$wilayah->kuota_aktif}). "
                             . 'Silakan ajukan kembali besok.',
@@ -58,6 +59,7 @@ class BuatPermohonan
                     'nomor_berkas' => sprintf('PLOT/%05d/%d', $urut, $tahun),
                 ]);
                 $p->status = StatusPermohonan::Baru;
+                $p->tanpa_kuota = $penginput !== null;
                 $p->save();
 
                 // 5. File: nama acak, folder privat
@@ -72,13 +74,17 @@ class BuatPermohonan
                         'nama_asli' => NamaFile::aman($file->getClientOriginalName()),
                         'mime' => $file->getMimeType(),
                         'ukuran' => $file->getSize(),
+                        'uploaded_by' => $penginput?->id,
                     ]);
                 }
 
                 $p->riwayat()->create([
-                    'aktor' => 'Pemohon',
+                    'user_id' => $penginput?->id,
+                    'aktor' => $penginput?->name ?? 'Pemohon',
                     'status' => StatusPermohonan::Baru,
-                    'catatan' => 'Permohonan diterima, menunggu penugasan koordinator',
+                    'catatan' => $penginput
+                        ? 'Diinput pegawai di kantor, menunggu penugasan koordinator'
+                        : 'Permohonan diterima, menunggu penugasan koordinator',
                 ]);
 
                 return $p;

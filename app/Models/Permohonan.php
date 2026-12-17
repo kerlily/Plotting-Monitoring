@@ -12,7 +12,7 @@ class Permohonan extends Model
 {
     protected $table = 'permohonan';
 
-    // sengaja TIDAK memasukkan status/petugas_id/disetujui_oleh:
+    // sengaja TIDAK memasukkan status/petugas_id/disetujui_oleh/tanpa_kuota:
     // kolom alur kerja hanya diubah lewat action yang sudah dicek hak aksesnya
     protected $fillable = [
         'nomor_berkas', 'tahun', 'nomor_urut',
@@ -25,6 +25,7 @@ class Permohonan extends Model
     {
         return [
             'status' => StatusPermohonan::class,
+            'tanpa_kuota' => 'boolean',
             'ditugaskan_at' => 'datetime',
             'selesai_at' => 'datetime',
             'notif_wa_at' => 'datetime',
@@ -44,18 +45,20 @@ class Permohonan extends Model
         return $q->where('status', '!=', StatusPermohonan::Selesai);
     }
 
+    /** Permohonan hari ini yang dihitung ke kuota (input pegawai tidak ikut). */
     public function scopeHariIni(Builder $q): Builder
-   {
-        return $q->whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()]);
+    {
+        return $q->whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
+            ->where('tanpa_kuota', false);
     }
 
     public function scopeVisibleTo(Builder $q, User $u): Builder
-{
-    return match (true) {
-        $u->isAdmin() => $q,
-        $u->isKasi(), $u->isKoordinator() => $q->where('wilayah_id', $u->wilayah_id ?? 0),
-        $u->isPetugas() => $q->where('petugas_id', $u->id),
-        default => $q->whereRaw('1 = 0'),
-    };
-}
+    {
+        return match (true) {
+            $u->isAdmin() => $q,
+            $u->isKasi(), $u->isKoordinator() => $q->where('wilayah_id', $u->wilayah_id ?? 0),
+            $u->isPetugas() => $q->where('petugas_id', $u->id),
+            default => $q->whereRaw('1 = 0'),
+        };
+    }
 }
