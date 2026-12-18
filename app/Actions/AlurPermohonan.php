@@ -159,38 +159,54 @@ class AlurPermohonan
             fn (Permohonan $p, RiwayatPermohonan $r) => $this->lampirkan($p, $r, $aktor, 'REVISI', $file, $nama));
     }
 
-public function setujui(Permohonan $p, User $aktor, ?string $catatan = null): void
-{
-    $catatan = $catatan !== null ? mb_substr(trim($catatan), 0, 2000) : null;
+    public function setujui(Permohonan $p, User $aktor, ?string $catatan = null): void
+    {
+        $catatan = $catatan !== null ? mb_substr(trim($catatan), 0, 2000) : null;
 
-    $this->jalankan($p, $aktor, 'periksa',
-        function (Permohonan $p) use ($aktor, $catatan) {
-            if ($this->perluBa($p) && ! $p->lampiran()->where('jenis', 'SCREENSHOT')->exists()) {
-                $this->gagal('Belum ada screenshot hasil plotting.');
+        $this->jalankan($p, $aktor, 'periksa',
+            function (Permohonan $p) use ($aktor, $catatan) {
+                if ($this->perluBa($p) && ! $p->lampiran()->where('jenis', 'SCREENSHOT')->exists()) {
+                    $this->gagal('Belum ada screenshot hasil plotting.');
+                }
+
+                $p->forceFill([
+                    'status' => S::Selesai,
+                    'selesai_at' => now(),
+                    'disetujui_oleh' => $aktor->id,
+                    'catatan_terakhir' => $catatan ?: null,
+                ]);
+
+                return 'Disetujui koordinator' . ($catatan ? ". {$catatan}" : '');
+            },
+            function (Permohonan $p, RiwayatPermohonan $r) use ($aktor) {
+                if ($this->perluBa($p)) {
+                    // gagal render = exception = seluruh transaksi batal, status tidak jadi Selesai
+                    $this->beritaAcara->simpan($p, $aktor, $r);
+                }
+                // Step 7: notifikasi WhatsApp
+            });
+    }
+
+    public function tandaiDikabari(Permohonan $p, User $aktor, bool $sudah): void
+    {
+        $this->jalankan($p, $aktor, 'kabari', function (Permohonan $p) use ($sudah) {
+            if ($sudah && $p->notif_wa_at !== null) {
+                $this->gagal('Berkas ini sudah ditandai dikabari.');
+            }
+            if (! $sudah && $p->notif_wa_at === null) {
+                $this->gagal('Berkas ini belum ditandai dikabari.');
             }
 
-            $p->forceFill([
-                'status' => S::Selesai,
-                'selesai_at' => now(),
-                'disetujui_oleh' => $aktor->id,
-                'catatan_terakhir' => $catatan ?: null,
-            ]);
+            $p->notif_wa_at = $sudah ? now() : null;
 
-            return 'Disetujui koordinator' . ($catatan ? ". {$catatan}" : '');
-        },
-        function (Permohonan $p, RiwayatPermohonan $r) use ($aktor) {
-            if ($this->perluBa($p)) {
-                // gagal render = exception = seluruh transaksi batal, status tidak jadi Selesai
-                $this->beritaAcara->simpan($p, $aktor, $r);
-            }
-            // Step 7: notifikasi WhatsApp
+            return $sudah ? 'Pemohon sudah dikabari oleh loket' : 'Tanda dikabari dibatalkan oleh loket';
         });
-}
+    }
 
-private function perluBa(Permohonan $p): bool
-{
-    return (bool) (config('plotting.hasil_validasi')[$p->hasil_validasi] ?? false);
-}
+    private function perluBa(Permohonan $p): bool
+    {
+        return (bool) (config('plotting.hasil_validasi')[$p->hasil_validasi] ?? false);
+    }
 
     /** Kunci baris, cek policy terhadap data terbaru, ubah, catat riwayat: semua dalam satu transaksi. */
     private function jalankan(Permohonan $p, User $aktor, string $ability, Closure $ubah, ?Closure $setelah = null): void

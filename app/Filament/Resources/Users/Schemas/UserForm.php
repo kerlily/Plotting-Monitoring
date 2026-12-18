@@ -2,16 +2,19 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\User;
 use App\Models\Wilayah;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use App\Models\User;
 
 class UserForm
 {
+    /** Role yang tidak terikat wilayah. */
+    private const TANPA_WILAYAH = ['ADMIN', 'LOKET'];
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -41,8 +44,9 @@ class UserForm
                     ->options(fn (): array => Wilayah::query()->orderBy('kode')->pluck('nama', 'id')->all())
                     ->default(fn () => auth()->user()->isKasi() ? auth()->user()->wilayah_id : null)
                     ->disabled(fn (): bool => auth()->user()->isKasi())
-                    ->visible(fn (Get $get): bool => $get('role') !== 'ADMIN')
-                    ->required(fn (Get $get): bool => ! auth()->user()->isKasi() && $get('role') !== 'ADMIN'),
+                    ->visible(fn (Get $get): bool => ! in_array($get('role'), self::TANPA_WILAYAH, true))
+                    ->required(fn (Get $get): bool => ! auth()->user()->isKasi()
+                        && ! in_array($get('role'), self::TANPA_WILAYAH, true)),
 
                 TextInput::make('password')
                     ->label('Password')

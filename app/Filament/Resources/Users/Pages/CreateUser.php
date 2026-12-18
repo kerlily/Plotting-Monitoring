@@ -24,7 +24,8 @@ class CreateUser extends CreateRecord
             $data['wilayah_id'] = $actor->wilayah_id; // Kasi tidak bisa memilih wilayah lain
         }
 
-        if (($data['role'] ?? null) === 'ADMIN') {
+        // admin dan loket tidak terikat wilayah
+        if (in_array($data['role'] ?? null, ['ADMIN', 'LOKET'], true)) {
             $data['wilayah_id'] = null;
         }
 

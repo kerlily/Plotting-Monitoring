@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Models\User;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -27,11 +28,13 @@ class UsersTable
                 TextColumn::make('role')
                     ->label('Role')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => User::ROLES[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
                         'ADMIN' => 'danger',
                         'KASI' => 'info',
                         'KOORDINATOR' => 'warning',
                         'PETUGAS' => 'success',
+                        'LOKET' => 'primary',
                         default => 'gray',
                     }),
 
@@ -52,12 +55,7 @@ class UsersTable
             ->filters([
                 SelectFilter::make('role')
                     ->label('Filter Role')
-                    ->options([
-                        'ADMIN' => 'Admin',
-                        'KASI' => 'Kasi',
-                        'KOORDINATOR' => 'Koordinator',
-                        'PETUGAS' => 'Petugas',
-                    ]),
+                    ->options(User::ROLES),
 
                 SelectFilter::make('wilayah_id')
                     ->label('Filter Wilayah')

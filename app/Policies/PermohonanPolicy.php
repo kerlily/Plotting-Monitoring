@@ -58,6 +58,11 @@ class PermohonanPolicy
         return $u->isKoordinator() && $this->wilayahSama($u, $p) && $p->status === S::Diperiksa;
     }
 
+    public function kabari(User $u, Permohonan $p): bool
+    {
+        return $u->isLoket() && $p->status === S::Selesai;
+    }
+
     private function wilayahSama(User $u, Permohonan $p): bool
     {
         return $u->wilayah_id !== null && $u->wilayah_id === $p->wilayah_id;

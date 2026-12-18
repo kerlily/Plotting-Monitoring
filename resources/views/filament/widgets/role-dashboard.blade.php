@@ -6,6 +6,7 @@
         'KASI' => 'Kepala Seksi',
         'KOORDINATOR' => 'Koordinator Wilayah',
         'PETUGAS' => 'Petugas Pemetaan',
+        'LOKET' => 'Loket Pelayanan',
     ];
 
     $descriptions = [
@@ -13,6 +14,7 @@
         'KASI' => 'Atur koordinator dan petugas di wilayah kerja Anda.',
         'KOORDINATOR' => 'Tugaskan petugas dan periksa hasil plotting di wilayah Anda.',
         'PETUGAS' => 'Kerjakan permohonan yang ditugaskan kepada Anda.',
+        'LOKET' => 'Pantau berkas yang sudah selesai dan informasikan ke pemohon.'
     ];
 @endphp
 
@@ -34,7 +36,7 @@
         <div class="mt-6 border-t border-gray-200 pt-4 dark:border-gray-700">
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Wilayah Penempatan</p>
             <p class="mt-1 text-base font-semibold text-gray-900 dark:text-white">
-                @if ($user->role === 'ADMIN')
+                @if (in_array($user->role, ['ADMIN', 'LOKET'], true))
                     Seluruh Wilayah Kerja
                 @else
                     {{ $user->wilayah?->nama ?? 'Belum ditentukan' }}
