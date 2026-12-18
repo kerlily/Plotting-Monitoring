@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Tests\Concerns\MembuatData;
 use Tests\TestCase;
+use App\Enums\StatusPermohonan as S;
 
 class LacakTest extends TestCase
 {
@@ -65,7 +66,10 @@ class LacakTest extends TestCase
         $alur = app(AlurPermohonan::class);
         $alur->tugaskan($p, $koor, $petugas->id);
         $alur->mulai($p, $petugas);
-        $alur->serahkan($p, $petugas, ['hasil_validasi' => 'Tumpang Tindih']);
+        $alur->serahkan($p, $petugas, [
+            'hasil_validasi' => 'Tidak Dapat Diproses',
+            'deskripsi_hasil' => 'Koordinat tidak sesuai',
+        ]);
         $alur->mintaRevisi($p, $koor, 'RAHASIA-CATATAN-REVISI');
 
         $this->lacak($p->nomor_berkas, '7890')->assertOk()
@@ -74,22 +78,54 @@ class LacakTest extends TestCase
             ->assertDontSee('Revisi')->assertDontSee($petugas->name)->assertDontSee($koor->name);
     }
 
-    public function test_selesai_meminta_pemohon_datang_ke_kantor(): void
-    {
-        $w = $this->wilayah('W01');
-        $koor = $this->user('KOORDINATOR', $w);
-        $petugas = $this->user('PETUGAS', $w);
-        $p = $this->ajukan($w, ['nomor_wa' => '6281234567890']);
+  private function selesaikan(array $kolom)
+{
+    $p = $this->ajukan($this->wilayah('W01'), ['nomor_wa' => '6281234567890']);
+    $p->forceFill(['status' => S::Selesai, 'selesai_at' => now()] + $kolom)->save();
 
-        $alur = app(AlurPermohonan::class);
-        $alur->tugaskan($p, $koor, $petugas->id);
-        $alur->mulai($p, $petugas);
-        $alur->serahkan($p, $petugas, ['hasil_validasi' => 'Tumpang Tindih']);
-        $alur->setujui($p, $koor);
+    return $p;
+}
 
-        $this->lacak($p->nomor_berkas, '7890')->assertOk()
-            ->assertSee('Berkas selesai')->assertSee('datang ke Kantor Pertanahan');
-    }
+public function test_selesai_valid_meminta_pemohon_datang_ke_kantor(): void
+{
+    $p = $this->selesaikan(['hasil_validasi' => 'Valid Tekstual dan Spasial']);
+
+    $this->lacak($p->nomor_berkas, '7890')->assertOk()
+        ->assertSee('Berkas selesai')->assertSee('datang ke Kantor Pertanahan')
+        ->assertDontSee('penataan batas')->assertDontSee('ditolak');
+}
+
+public function test_penataan_batas_menampilkan_deskripsi_petugas(): void
+{
+    $p = $this->selesaikan([
+        'hasil_validasi' => 'Penataan Batas',
+        'deskripsi_hasil' => 'Bidang berbatasan langsung dengan sungai',
+    ]);
+
+    $this->lacak($p->nomor_berkas, '7890')->assertOk()
+        ->assertSee('Berkas selesai dengan penataan batas')
+        ->assertSee('Bidang berbatasan langsung dengan sungai');
+}
+
+public function test_ditolak_menampilkan_alasan_dan_melewati_pemeriksaan(): void
+{
+    $w = $this->wilayah('W01');
+    $koor = $this->user('KOORDINATOR', $w);
+    $petugas = $this->user('PETUGAS', $w);
+    $p = $this->ajukan($w, ['nomor_wa' => '6281234567890']);
+
+    $alur = app(AlurPermohonan::class);
+    $alur->tugaskan($p, $koor, $petugas->id);
+    $alur->mulai($p, $petugas);
+    $alur->tolak($p, $petugas, 'Surat ukur tidak terbaca jelas');
+
+    $this->lacak($p->nomor_berkas, '7890')->assertOk()
+        ->assertSee('Berkas ditolak')
+        ->assertSee('Alasan dari petugas')
+        ->assertSee('Surat ukur tidak terbaca jelas')
+        ->assertDontSee('Diperiksa')              // langkah koordinator disembunyikan
+        ->assertDontSee($petugas->name);
+}
 
     public function test_halaman_form_terbuka_tanpa_login(): void
     {

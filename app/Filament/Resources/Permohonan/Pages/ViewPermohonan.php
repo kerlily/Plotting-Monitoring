@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
+use App\Models\Permohonan;
 
 class ViewPermohonan extends ViewRecord
 {
@@ -34,9 +35,11 @@ class ViewPermohonan extends ViewRecord
             $this->aksiTugaskan(),
             $this->aksiMulai(),
             $this->aksiSerahkan(),
+            $this->aksiTolak(),
             $this->aksiRevisi(),
             $this->aksiPratinjau(),
             $this->aksiSetujui(),
+
         ];
     }
 
@@ -108,7 +111,9 @@ class ViewPermohonan extends ViewRecord
     {
         $hasil = config('plotting.hasil_validasi');
         $perluBa = fn (Get $get) => (bool) ($hasil[$get('hasil_validasi')] ?? false);
+        $perluDeskripsi = fn (Get $get) => in_array($get('hasil_validasi'), ['Penataan Batas', 'Tidak Dapat Diproses'], true);
         $punyaShot = fn () => $this->record->lampiran()->where('jenis', 'SCREENSHOT')->exists();
+        $pilihan = array_keys(array_diff_key($hasil, [Permohonan::HASIL_TOLAK => true]));
 
         return Action::make('serahkan')
             ->label('Serahkan ke Koordinator')
@@ -121,10 +126,11 @@ class ViewPermohonan extends ViewRecord
                 'nib' => $this->record->nib,
                 'koordinat_x' => $this->record->koordinat_x,
                 'koordinat_y' => $this->record->koordinat_y,
+                'deskripsi_hasil' => $this->record->deskripsi_hasil,
             ])
             ->schema([
                 Radio::make('hasil_validasi')->label('Hasil Validasi')
-                    ->options(array_combine(array_keys($hasil), array_keys($hasil)))
+                    ->options(array_combine($pilihan, $pilihan))
                     ->required()->live(),
                 Grid::make(2)->visible($perluBa)->schema([
                     Select::make('jenis_nib')->label('Jenis')
@@ -143,12 +149,40 @@ class ViewPermohonan extends ViewRecord
                     ->storeFileNamesIn('screenshot_nama')
                     ->required(fn () => ! $punyaShot())
                     ->helperText(fn () => $punyaShot() ? 'Kosongkan untuk memakai screenshot sebelumnya.' : null),
-                Textarea::make('catatan')->label('Catatan untuk koordinator (opsional)')->maxLength(2000)->rows(3),
+                Textarea::make('deskripsi_hasil')
+                    ->label(fn (Get $get) => $get('hasil_validasi') === 'Penataan Batas'
+                        ? 'Deskripsi penataan batas'
+                        : 'Alasan tidak dapat diproses')
+                    ->helperText(fn (Get $get) => $get('hasil_validasi') === 'Penataan Batas'
+                        ? 'Tercetak di Berita Acara dan dibaca pemohon di halaman lacak.'
+                        : 'Dibaca pemohon di halaman lacak. Tulis singkat dan sopan.')
+                    ->visible($perluDeskripsi)->required($perluDeskripsi)
+                    ->minLength(5)->maxLength(300)->rows(3),
             ])
             ->action(fn (array $data, Action $action) => $this->eksekusi($action,
                 fn (AlurPermohonan $alur, User $u) => $alur->serahkan($this->record, $u, $data),
                 'Diserahkan ke koordinator'));
     }
+
+    private function aksiTolak(): Action
+{
+    return Action::make('tolak')
+        ->label('Tidak Dapat Diproses')
+        ->color('danger')
+        ->icon('heroicon-o-x-circle')
+        ->visible(fn () => $this->boleh('tolak'))
+        ->modalHeading('Tolak berkas ini?')
+        ->modalDescription('Berkas langsung ditutup tanpa menunggu koordinator. Alasan akan dibaca pemohon di halaman lacak.')
+        ->modalSubmitActionLabel('Tolak Berkas')
+        ->schema([
+            Textarea::make('alasan')->label('Alasan tidak dapat diproses')
+                ->helperText('Tulis singkat dan sopan. Jangan sebut nama orang atau data pribadi.')
+                ->required()->minLength(5)->maxLength(300)->rows(3),
+        ])
+        ->action(fn (array $data, Action $action) => $this->eksekusi($action,
+            fn (AlurPermohonan $alur, User $u) => $alur->tolak($this->record, $u, $data['alasan']),
+            'Berkas ditolak dan ditutup'));
+}
 
     private function aksiRevisi(): Action
     {

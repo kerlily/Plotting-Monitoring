@@ -36,8 +36,7 @@ return [
     'hasil_validasi' => [
         'Valid Tekstual dan Spasial' => true,
         'Penataan Batas' => true,
-        'Tidak Dapat Diproses (Koordinat Salah)' => false,
-        'Tumpang Tindih' => false,
+        'Tidak Dapat Diproses' => false,
     ],
 
     'lacak' => [
@@ -45,5 +44,6 @@ return [
         'pesan_selesai' => 'Berkas Anda telah selesai. Silakan datang ke Kantor Pertanahan Kabupaten Batang pada jam layanan dengan membawa nomor berkas ini untuk pengambilan hasil.',
         // hasil Tidak Dapat Diproses / Tumpang Tindih
         'pesan_selesai_tanpa_ba' => 'Pemeriksaan berkas Anda telah selesai. Silakan datang ke Kantor Pertanahan Kabupaten Batang pada jam layanan dengan membawa nomor berkas ini untuk mendapatkan keterangan hasilnya.',
+        'pesan_tolak' => 'Mohon maaf, permohonan Anda tidak dapat diproses. Silakan datang ke Kantor Pertanahan Kabupaten Batang pada jam layanan dengan membawa nomor berkas ini untuk keterangan lebih lanjut.',
     ],
 ];

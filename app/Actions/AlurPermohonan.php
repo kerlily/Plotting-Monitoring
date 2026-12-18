@@ -68,10 +68,11 @@ class AlurPermohonan
         });
     }
 
-    public function serahkan(Permohonan $p, User $aktor, array $d): void
+        public function serahkan(Permohonan $p, User $aktor, array $d): void
     {
         $hasil = config('plotting.hasil_validasi');
         $perluBa = (bool) ($hasil[$d['hasil_validasi'] ?? ''] ?? false);
+        $perluDeskripsi = in_array($d['hasil_validasi'] ?? '', ['Penataan Batas', 'Tidak Dapat Diproses'], true);
         $jenis = ($d['jenis_nib'] ?? 'NIB') === 'NIBEL' ? 'NIBEL' : 'NIB';
         $koordinat = [Rule::requiredIf($perluBa), 'nullable', 'numeric', 'between:-99999999,99999999'];
 
@@ -81,16 +82,18 @@ class AlurPermohonan
             'nib' => [Rule::requiredIf($perluBa), 'nullable', $jenis === 'NIBEL' ? 'digits:9' : 'digits:5'],
             'koordinat_x' => $koordinat,
             'koordinat_y' => $koordinat,
-            'catatan' => ['nullable', 'string', 'max:2000'],
+            'deskripsi_hasil' => [Rule::requiredIf($perluDeskripsi), 'nullable', 'string', 'min:5', 'max:300'],
         ], self::PESAN, [
             'hasil_validasi' => 'Hasil validasi', 'jenis_nib' => 'Jenis NIB', 'nib' => $jenis,
-            'koordinat_x' => 'Koordinat X', 'koordinat_y' => 'Koordinat Y', 'catatan' => 'Catatan',
+            'koordinat_x' => 'Koordinat X', 'koordinat_y' => 'Koordinat Y',
+            'deskripsi_hasil' => 'Deskripsi',
         ])->validate();
 
         $shot = $perluBa && ! empty($d['screenshot']) ? (string) $d['screenshot'] : null;
+        $deskripsi = $perluDeskripsi ? trim((string) $d['deskripsi_hasil']) : null;
 
         $this->jalankan($p, $aktor, 'serahkan',
-            function (Permohonan $p) use ($d, $perluBa, $jenis, $shot) {
+            function (Permohonan $p) use ($d, $perluBa, $jenis, $shot, $deskripsi) {
                 if ($perluBa && ! $shot && ! $p->lampiran()->where('jenis', 'SCREENSHOT')->exists()) {
                     $this->gagal('Screenshot hasil plotting wajib diunggah.');
                 }
@@ -101,11 +104,12 @@ class AlurPermohonan
                     'nib' => $perluBa ? $d['nib'] : null,
                     'koordinat_x' => $perluBa ? $d['koordinat_x'] : null,
                     'koordinat_y' => $perluBa ? $d['koordinat_y'] : null,
-                    'catatan_terakhir' => $d['catatan'] ?? null,
+                    'deskripsi_hasil' => $deskripsi,
+                    'catatan_terakhir' => $deskripsi,
                     'status' => S::Diperiksa,
                 ]);
 
-                return trim("Diserahkan dengan hasil: {$d['hasil_validasi']}. " . ($d['catatan'] ?? ''));
+                return trim("Diserahkan dengan hasil: {$d['hasil_validasi']}." . ($deskripsi ? " {$deskripsi}" : ''));
             },
             function (Permohonan $p, RiwayatPermohonan $r) use ($shot, $d, $aktor) {
                 if ($shot) {
@@ -113,6 +117,31 @@ class AlurPermohonan
                 }
             });
     }
+
+    public function tolak(Permohonan $p, User $aktor, string $alasan): void
+{
+    $alasan = trim($alasan);
+
+    Validator::make(['alasan' => $alasan], [
+        'alasan' => ['required', 'string', 'min:5', 'max:300'],
+    ], self::PESAN, ['alasan' => 'Alasan penolakan'])->validate();
+
+    $this->jalankan($p, $aktor, 'tolak', function (Permohonan $p) use ($alasan) {
+        $p->forceFill([
+            'hasil_validasi' => Permohonan::HASIL_TOLAK,
+            'jenis_nib' => null,
+            'nib' => null,
+            'koordinat_x' => null,
+            'koordinat_y' => null,
+            'deskripsi_hasil' => $alasan,
+            'catatan_terakhir' => $alasan,
+            'status' => S::Selesai,
+            'selesai_at' => now(),
+        ]);
+
+        return "Ditolak petugas: {$alasan}";
+    });
+}
 
     public function mintaRevisi(Permohonan $p, User $aktor, string $catatan, array $file = [], array $nama = []): void
     {

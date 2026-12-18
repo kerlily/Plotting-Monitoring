@@ -50,14 +50,20 @@ class AlurDanAksesTest extends TestCase
         $this->assertSame('Ditugaskan ke ' . $petugas->name, $p->riwayat()->first()->catatan);
 
         $this->alur->mulai($p, $petugas);
-        $this->alur->serahkan($p, $petugas, ['hasil_validasi' => 'Tumpang Tindih']);
+        $this->alur->serahkan($p, $petugas, [
+            'hasil_validasi' => 'Tidak Dapat Diproses',
+            'deskripsi_hasil' => 'Koordinat tidak sesuai',
+        ]);
         $this->assertSame(S::Diperiksa, $p->fresh()->status);
 
         $this->alur->mintaRevisi($p, $koor, 'Koordinat tidak sesuai, cek ulang');
         $this->assertSame(S::Revisi, $p->fresh()->status);
 
         $this->alur->mulai($p, $petugas);
-        $this->alur->serahkan($p, $petugas, ['hasil_validasi' => 'Tumpang Tindih', 'catatan' => 'Sudah diperbaiki']);
+        $this->alur->serahkan($p, $petugas, [
+            'hasil_validasi' => 'Tidak Dapat Diproses',
+            'deskripsi_hasil' => 'Sudah diperbaiki',
+        ]);
 
         $this->alur->setujui($p, $koor, 'Sudah benar');
         $p->refresh();
@@ -95,10 +101,13 @@ class AlurDanAksesTest extends TestCase
 
         $this->alur->tugaskan($p, $koor, $petugas->id);
 
-        $this->assertDitolak(fn () => $this->alur->serahkan($p, $petugas, ['hasil_validasi' => 'Tumpang Tindih'])); // belum mulai
-        $this->assertDitolak(fn () => $this->alur->setujui($p, $koor));                                            // belum diserahkan
-        $this->assertDitolak(fn () => $this->alur->mintaRevisi($p, $koor, 'Catatan revisi'));                      // belum diserahkan
-        $this->assertDitolak(fn () => $this->alur->mulai($p, $lain));                                              // bukan petugas berkas ini
+        $this->assertDitolak(fn () => $this->alur->serahkan($p, $petugas, [
+            'hasil_validasi' => 'Tidak Dapat Diproses',
+            'deskripsi_hasil' => 'Koordinat tidak sesuai',
+        ])); // belum mulai
+        $this->assertDitolak(fn () => $this->alur->setujui($p, $koor));                       // belum diserahkan
+        $this->assertDitolak(fn () => $this->alur->mintaRevisi($p, $koor, 'Catatan revisi')); // belum diserahkan
+        $this->assertDitolak(fn () => $this->alur->mulai($p, $lain));                         // bukan petugas berkas ini
 
         $this->assertSame(S::Ditugaskan, $p->fresh()->status);
     }

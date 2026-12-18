@@ -61,13 +61,45 @@ class LacakController extends Controller
         $sekarang = StatusPublik::indeks($p->status);
         $perluBa = (bool) (config('plotting.hasil_validasi')[$p->hasil_validasi] ?? false);
 
+        // hasil akhir yang dilihat pemohon: tolak | batas | valid | lain (selesai tanpa berita acara) | null (belum selesai)
+        $akhir = null;
+        if ($sekarang === 3) {
+            $akhir = match (true) {
+                $p->ditolak() => 'tolak',
+                $p->hasil_validasi === 'Penataan Batas' => 'batas',
+                $perluBa => 'valid',
+                default => 'lain',
+            };
+        }
+
+        $pesanSelesai = match ($akhir) {
+            'tolak' => config('plotting.lacak.pesan_tolak'),
+            'valid', 'batas' => config('plotting.lacak.pesan_selesai'),
+            default => config('plotting.lacak.pesan_selesai_tanpa_ba'),
+        };
+
+        $linimasa = array_map(function (array $t) use ($akhir) {
+            if ($t['nama'] === 'Selesai') {
+                $t['keterangan'] = match ($akhir) {
+                    'tolak' => 'Permohonan tidak dapat diproses',
+                    'batas' => 'Selesai dengan penataan batas',
+                    default => $t['keterangan'],
+                };
+            }
+
+            return $t;
+        }, StatusPublik::linimasa($p->riwayat()->reorder('id')->get(), $sekarang));
+
         return response()->view('publik.lacak', [
             'nomor' => $p->nomor_berkas,
             'p' => $p,
             'lokasi' => Str::title($p->desa->nama) . ', Kec. ' . Str::title($p->kecamatan->nama),
             'sekarang' => $sekarang,
-            'linimasa' => StatusPublik::linimasa($p->riwayat()->reorder('id')->get(), $sekarang),
-            'pesanSelesai' => config('plotting.lacak.' . ($perluBa ? 'pesan_selesai' : 'pesan_selesai_tanpa_ba')),
+            'akhir' => $akhir,
+            // deskripsi hanya untuk hasil yang memang ditulis petugas untuk pemohon
+            'deskripsi' => in_array($akhir, ['tolak', 'batas'], true) ? $p->deskripsi_hasil : null,
+            'linimasa' => $linimasa,
+            'pesanSelesai' => $pesanSelesai,
             'jadwal' => JamLayanan::jadwal(),
         ])->withHeaders([
             'Cache-Control' => 'private, no-store',

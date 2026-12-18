@@ -46,6 +46,12 @@ class PermohonanPolicy
         return $u->isPetugas() && $p->petugas_id === $u->id && $p->status === S::Dikerjakan;
     }
 
+    /** Petugas menolak berkas langsung (Tidak Dapat Diproses), tanpa menunggu koordinator. */
+    public function tolak(User $u, Permohonan $p): bool
+    {
+        return $u->isPetugas() && $p->petugas_id === $u->id && $p->status === S::Dikerjakan;
+    }
+
     /** Minta revisi atau ACC. */
     public function periksa(User $u, Permohonan $p): bool
     {

@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Permohonan extends Model
 {
+    /** Nilai hasil_validasi untuk berkas yang ditolak langsung oleh petugas. */
+    public const HASIL_TOLAK = 'Tidak Dapat Diproses';
+
     protected $table = 'permohonan';
 
     // sengaja TIDAK memasukkan status/petugas_id/disetujui_oleh/tanpa_kuota:
@@ -40,16 +43,23 @@ class Permohonan extends Model
     public function riwayat(): HasMany { return $this->hasMany(RiwayatPermohonan::class)->latest('id'); }
     public function lampiran(): HasMany { return $this->hasMany(Lampiran::class); }
 
+    public function ditolak(): bool
+    {
+        return $this->status === StatusPermohonan::Selesai && $this->hasil_validasi === self::HASIL_TOLAK;
+    }
+
     public function scopeAktif(Builder $q): Builder
     {
         return $q->where('status', '!=', StatusPermohonan::Selesai);
     }
 
-    /** Permohonan hari ini yang dihitung ke kuota (input pegawai tidak ikut). */
+    /** Permohonan hari ini yang dihitung ke kuota (input pegawai dan berkas yang ditolak petugas tidak ikut). */
     public function scopeHariIni(Builder $q): Builder
     {
         return $q->whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
-            ->where('tanpa_kuota', false);
+            ->where('tanpa_kuota', false)
+            ->where(fn (Builder $w) => $w->whereNull('hasil_validasi')
+                ->orWhere('hasil_validasi', '!=', self::HASIL_TOLAK));
     }
 
     public function scopeVisibleTo(Builder $q, User $u): Builder

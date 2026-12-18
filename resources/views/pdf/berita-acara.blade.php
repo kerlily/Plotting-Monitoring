@@ -84,6 +84,9 @@
     </div>
 
     <div class="validasi">Hasil Validasi : <b>{{ $p->hasil_validasi }}</b></div>
+    @if ($p->hasil_validasi === 'Penataan Batas' && $p->deskripsi_hasil)
+    <div class="validasi" style="margin-top:2px;padding:0 20mm;font-size:10pt">{{ $p->deskripsi_hasil }}</div>
+    @endif
     <table class="ttd"><tr>
         <td><br><br><br><b>Petugas Pemetaan (Plotting)</b>
             <div class="ruang"></div>
