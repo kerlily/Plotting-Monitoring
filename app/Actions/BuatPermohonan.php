@@ -87,6 +87,31 @@ class BuatPermohonan
                         : 'Permohonan diterima, menunggu penugasan koordinator',
                 ]);
 
+             // 6. Bagi rata ke petugas aktif di wilayah ini: yang berkas aktifnya paling sedikit, seri diacak
+            if (config('plotting.auto_tugas')) {
+                $petugas = User::where('role', 'PETUGAS')->where('is_active', true)
+                    ->where('wilayah_id', $wilayah->id)
+                    ->withCount(['tugas as beban' => fn ($q) => $q->aktif()])
+                    ->get()
+                    ->shuffle()
+                    ->sortBy('beban')
+                    ->first();
+
+                if ($petugas) {
+                    $p->forceFill([
+                        'petugas_id' => $petugas->id,
+                        'ditugaskan_at' => now(),
+                        'status' => StatusPermohonan::Ditugaskan,
+                    ])->save();
+
+                    $p->riwayat()->create([
+                        'user_id' => null,
+                        'aktor' => 'Sistem',
+                        'status' => StatusPermohonan::Ditugaskan,
+                        'catatan' => 'Otomatis ditugaskan ke ' . $petugas->name,
+                    ]);
+                }
+            }
                 return $p;
             });
         } catch (\Throwable $e) {

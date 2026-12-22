@@ -10,6 +10,7 @@ return [
     ],
 
     'upload_max_kb' => 2048,
+    'auto_tugas' => (bool) env('PLOTTING_AUTO_TUGAS', true),
 
     'upload' => [
         'su' => [

@@ -22,6 +22,8 @@ class PratinjauBeritaAcaraController extends Controller
         );
 
         $koordinator = $user->isKoordinator() ? $user : $permohonan->penugas;
+        $koordinator ??= \App\Models\User::where('role', 'KOORDINATOR')->where('is_active', true)
+            ->where('wilayah_id', $permohonan->wilayah_id)->first();
             if ($koordinator && ! $user->isKoordinator()
                 && (! $koordinator->is_active
                     || ! $koordinator->isKoordinator()
