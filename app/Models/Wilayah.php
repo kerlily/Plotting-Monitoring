@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Wilayah extends Model
@@ -13,7 +14,13 @@ class Wilayah extends Model
         'kode',
         'nama',
         'kuota_aktif',
+        'pengelola_st_id',
     ];
+
+    public function pengelolaSt(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pengelola_st_id');
+    }
 
     public function users(): HasMany
     {

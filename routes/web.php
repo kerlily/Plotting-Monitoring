@@ -23,3 +23,7 @@ Route::get('/lacak', [LacakController::class, 'form'])->name('lacak');
 Route::post('/lacak', [LacakController::class, 'cari'])
     ->middleware('throttle:lacak-publik')
     ->name('lacak.cari');
+Route::get('/surat-tugas/{suratTugas}/cetak', \App\Http\Controllers\CetakSuratTugasController::class)
+    ->middleware(['auth', 'throttle:20,1'])
+    ->whereNumber('suratTugas')
+    ->name('surat-tugas.cetak');

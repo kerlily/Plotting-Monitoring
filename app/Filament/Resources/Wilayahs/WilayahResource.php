@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Wilayahs;
 
 use App\Filament\Resources\Wilayahs\Pages\ManageWilayahs;
+use App\Models\User;
 use App\Models\Wilayah;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -46,7 +48,26 @@ class WilayahResource extends Resource
             TextInput::make('kuota_aktif')->label('Kuota per hari')
                 ->helperText('Batas permohonan baru per hari per wilayah. Reset otomatis tiap hari.')
                 ->required()->integer()->minValue(1)->maxValue(1000),
+            Select::make('pengelola_st_id')->label('Pengelola Surat Tugas')
+                ->helperText('Satu orang per wilayah. Koordinator yang merangkap bisa dipilih di sini.')
+                ->options(fn (Wilayah $record): array => self::calonPengelola($record))
+                ->searchable()
+                ->placeholder('Belum ditunjuk')
+                ->unique(ignoreRecord: true)
+                ->validationMessages(['unique' => 'User ini sudah menjadi pengelola di wilayah lain.']),
         ]);
+    }
+
+    /** Akun aktif di wilayah ini, atau akun yang tidak terikat wilayah. */
+    public static function calonPengelola(Wilayah $w): array
+    {
+        return User::query()
+            ->where('is_active', true)
+            ->where(fn (Builder $q) => $q->where('wilayah_id', $w->id)->orWhereNull('wilayah_id'))
+            ->orderBy('name')
+            ->get()
+            ->mapWithKeys(fn (User $u) => [$u->id => $u->name . ' (' . (User::ROLES[$u->role] ?? $u->role) . ')'])
+            ->all();
     }
 
     public static function table(Table $table): Table
@@ -58,6 +79,7 @@ class WilayahResource extends Resource
                 TextColumn::make('kecamatan_count')->label('Kecamatan'),
                 TextColumn::make('aktif_count')->label('Terisi hari ini'),
                 TextColumn::make('kuota_aktif')->label('Kuota per hari'),
+                TextColumn::make('pengelolaSt.name')->label('Pengelola ST')->placeholder('Belum ditunjuk'),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([]);

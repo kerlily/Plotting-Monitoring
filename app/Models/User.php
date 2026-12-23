@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -33,6 +34,7 @@ class User extends Authenticatable implements FilamentUser
         'KOORDINATOR' => 'Koordinator',
         'PETUGAS' => 'Petugas',
         'LOKET' => 'Loket',
+        'PENGELOLA_ST' => 'Pengelola Surat Tugas',
     ];
 
     protected function casts(): array
@@ -54,6 +56,43 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Permohonan::class, 'petugas_id');
     }
 
+    /** Wilayah yang surat tugasnya dikelola user ini (kalau ditunjuk). */
+    public function wilayahDikelola(): HasOne
+    {
+        return $this->hasOne(Wilayah::class, 'pengelola_st_id');
+    }
+
+    /** Ditentukan oleh penunjukan di wilayah, bukan role, supaya koordinator bisa merangkap. */
+    public function bisaKelolaSuratTugas(): bool
+    {
+        return $this->is_active === true && $this->wilayahDikelola()->exists();
+    }
+
+    protected static function booted(): void
+    {
+        // user dipindah wilayah: penunjukan di wilayah lama dicabut
+        static::updated(function (User $u) {
+            if ($u->wasChanged('wilayah_id')) {
+                Wilayah::where('pengelola_st_id', $u->id)
+                    ->where('id', '!=', $u->wilayah_id ?? 0)
+                    ->update(['pengelola_st_id' => null]);
+            }
+        });
+
+        // akun baru ber-role pengelola otomatis ditunjuk kalau wilayahnya belum punya yang aktif
+        static::saved(function (User $u) {
+            if ($u->role !== 'PENGELOLA_ST' || ! $u->is_active || ! $u->wilayah_id) {
+                return;
+            }
+
+            $w = Wilayah::find($u->wilayah_id);
+
+            if ($w && ! $w->pengelolaSt?->is_active) {
+                $w->update(['pengelola_st_id' => $u->id]);
+            }
+        });
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->is_active === true
@@ -65,6 +104,7 @@ class User extends Authenticatable implements FilamentUser
     public function isKoordinator(): bool { return $this->role === 'KOORDINATOR'; }
     public function isPetugas(): bool { return $this->role === 'PETUGAS'; }
     public function isLoket(): bool { return $this->role === 'LOKET'; }
+    public function isPengelolaSt(): bool { return $this->role === 'PENGELOLA_ST'; }
 
     /** Role yang boleh diberikan user ini ke akun lain. Loket hanya bisa dibuat admin. */
     public function roleYangBolehDiatur(): array

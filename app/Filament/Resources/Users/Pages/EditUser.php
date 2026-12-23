@@ -31,7 +31,7 @@ class EditUser extends EditRecord
             return $data;
         }
 
-        return CreateUser::amankan($data, $actor);
+        return CreateUser::amankan($data, $actor, $this->record);
     }
 
     protected function afterSave(): void

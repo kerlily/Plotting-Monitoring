@@ -7,6 +7,7 @@
         'KOORDINATOR' => 'Koordinator Wilayah',
         'PETUGAS' => 'Petugas Pemetaan',
         'LOKET' => 'Loket Pelayanan',
+        'PENGELOLA_ST' => 'Pengelola Surat Tugas',
     ];
 
     $descriptions = [
@@ -14,7 +15,8 @@
         'KASI' => 'Atur koordinator dan petugas di wilayah kerja Anda.',
         'KOORDINATOR' => 'Tugaskan petugas dan periksa hasil plotting di wilayah Anda.',
         'PETUGAS' => 'Kerjakan permohonan yang ditugaskan kepada Anda.',
-        'LOKET' => 'Pantau berkas yang sudah selesai dan informasikan ke pemohon.'
+        'LOKET' => 'Pantau berkas yang sudah selesai dan informasikan ke pemohon.',
+        'PENGELOLA_ST' => 'Buat dan kelola surat tugas pengukuran di wilayah Anda.',
     ];
 @endphp
 
@@ -29,6 +31,9 @@
 
             <div class="flex flex-col gap-2 sm:items-end">
                 <x-filament::badge>{{ $roles[$user->role] ?? $user->role }}</x-filament::badge>
+                @if (! $user->isPengelolaSt() && $user->bisaKelolaSuratTugas())
+                    <x-filament::badge color="info">Pengelola Surat Tugas</x-filament::badge>
+                @endif
                 <span class="text-sm text-gray-500 dark:text-gray-400">NIP: {{ $user->nip }}</span>
             </div>
         </div>

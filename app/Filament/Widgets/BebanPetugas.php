@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class BebanPetugas extends TableWidget
 {
-    protected static ?int $sort = 4;
+    protected static ?int $sort = 6;
 
     protected int|string|array $columnSpan = 'full';
 

@@ -35,6 +35,7 @@ class UsersTable
                         'KOORDINATOR' => 'warning',
                         'PETUGAS' => 'success',
                         'LOKET' => 'primary',
+                        'PENGELOLA_ST' => 'info',
                         default => 'gray',
                     }),
 

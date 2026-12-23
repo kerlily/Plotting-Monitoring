@@ -34,7 +34,9 @@ class InputPermohonan extends Page
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->is_active;
+        $u = auth()->user();
+
+        return (bool) $u?->is_active && ! $u->isPengelolaSt();
     }
 
     public function mount(): void
