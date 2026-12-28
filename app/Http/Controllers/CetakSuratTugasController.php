@@ -17,7 +17,8 @@ class CetakSuratTugasController extends Controller
         // Kasi hanya boleh membuka surat selesai di wilayahnya
         $kasiWilayah = $user->is_active && $user->isKasi() && $user->wilayah_id === $suratTugas->wilayah_id
             && $suratTugas->status === 'SELESAI';
-        abort_unless($pengelola || $kasiWilayah, 403);
+        $petugasUkur = $user->bisaUkur() && $suratTugas->asisten_id === $user->id;
+        abort_unless($pengelola || $kasiWilayah || $petugasUkur, 403);
 
         $s = $suratTugas->loadMissing(['wilayah', 'kecamatan', 'desa']);
         $kasi = $s->kasi_nama ? null : SuratTugas::kasi($s->wilayah_id);

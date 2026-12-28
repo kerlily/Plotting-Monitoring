@@ -4,9 +4,9 @@ namespace App\Filament\Resources\SuratTugas\Pages;
 
 use App\Filament\Resources\SuratTugas\SuratTugasResource;
 use App\Models\SuratTugas;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
-use Filament\Actions\Action;
 
 class CreateSuratTugas extends CreateRecord
 {

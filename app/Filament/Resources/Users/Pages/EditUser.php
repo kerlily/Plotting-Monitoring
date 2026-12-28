@@ -18,6 +18,13 @@ class EditUser extends EditRecord
         ];
     }
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['jadi_pengelola_st'] = $this->record->wilayahDikelola()->exists();
+
+        return $data;
+    }
+
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $actor = auth()->user();
@@ -36,6 +43,8 @@ class EditUser extends EditRecord
 
     protected function afterSave(): void
 {
+    CreateUser::aturPengelola($this->record, (bool) ($this->data['jadi_pengelola_st'] ?? false));
+
     if (! $this->record->is_active && ($n = $this->record->tugas()->aktif()->count())) {
         Notification::make()->warning()
             ->title("Akun dinonaktifkan, tapi masih memegang {$n} berkas aktif")

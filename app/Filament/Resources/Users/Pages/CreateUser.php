@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Models\Wilayah;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Validation\ValidationException;
 
@@ -16,6 +18,25 @@ class CreateUser extends CreateRecord
         return self::amankan($data, auth()->user());
     }
 
+    protected function afterCreate(): void
+    {
+        self::aturPengelola($this->record, (bool) ($this->data['jadi_pengelola_st'] ?? false));
+    }
+
+    /** Simpan centang "Pengelola Surat Tugas" ke wilayahnya. */
+    public static function aturPengelola(User $u, bool $dicentang): void
+    {
+        if (! auth()->user()->isAdmin() || ! in_array($u->role, UserForm::BISA_JADI_PENGELOLA, true)) {
+            return;
+        }
+
+        Wilayah::where('pengelola_st_id', $u->id)->update(['pengelola_st_id' => null]);
+
+        if ($dicentang && $u->wilayah_id) {
+            Wilayah::whereKey($u->wilayah_id)->update(['pengelola_st_id' => $u->id]);
+        }
+    }
+
     public static function amankan(array $data, User $actor, ?User $target = null): array
     {
         // role harus termasuk yang boleh diberikan oleh pembuat
@@ -25,8 +46,8 @@ class CreateUser extends CreateRecord
             $data['wilayah_id'] = $actor->wilayah_id; // Kasi tidak bisa memilih wilayah lain
         }
 
-        // admin dan loket tidak terikat wilayah
-        if (in_array($data['role'] ?? null, ['ADMIN', 'LOKET'], true)) {
+        // admin, loket, dan petugas ukur tidak terikat wilayah
+        if (in_array($data['role'] ?? null, ['ADMIN', 'LOKET', 'PETUGAS_UKUR'], true)) {
             $data['wilayah_id'] = null;
         }
 

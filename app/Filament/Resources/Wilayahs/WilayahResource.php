@@ -48,13 +48,13 @@ class WilayahResource extends Resource
             TextInput::make('kuota_aktif')->label('Kuota per hari')
                 ->helperText('Batas permohonan baru per hari per wilayah. Reset otomatis tiap hari.')
                 ->required()->integer()->minValue(1)->maxValue(1000),
-            Select::make('pengelola_st_id')->label('Pengelola Surat Tugas')
+            Select::make('pengelola_st_id')->label('Operator')
                 ->helperText('Satu orang per wilayah. Koordinator yang merangkap bisa dipilih di sini.')
                 ->options(fn (Wilayah $record): array => self::calonPengelola($record))
                 ->searchable()
                 ->placeholder('Belum ditunjuk')
                 ->unique(ignoreRecord: true)
-                ->validationMessages(['unique' => 'User ini sudah menjadi pengelola di wilayah lain.']),
+                ->validationMessages(['unique' => 'User ini sudah menjadi operator di wilayah lain.']),
         ]);
     }
 
@@ -79,7 +79,7 @@ class WilayahResource extends Resource
                 TextColumn::make('kecamatan_count')->label('Kecamatan'),
                 TextColumn::make('aktif_count')->label('Terisi hari ini'),
                 TextColumn::make('kuota_aktif')->label('Kuota per hari'),
-                TextColumn::make('pengelolaSt.name')->label('Pengelola ST')->placeholder('Belum ditunjuk'),
+                TextColumn::make('pengelolaSt.name')->label('Operator')->placeholder('Belum ditunjuk'),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([]);

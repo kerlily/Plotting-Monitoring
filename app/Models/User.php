@@ -22,6 +22,7 @@ use Illuminate\Notifications\Notifiable;
     'role',
     'wilayah_id',
     'is_active',
+    'is_petugas_ukur',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
@@ -32,9 +33,10 @@ class User extends Authenticatable implements FilamentUser
         'ADMIN' => 'Admin',
         'KASI' => 'Kasi',
         'KOORDINATOR' => 'Koordinator',
-        'PETUGAS' => 'Petugas',
+        'PETUGAS' => 'Petugas Pemetaan',
         'LOKET' => 'Loket',
-        'PENGELOLA_ST' => 'Pengelola Surat Tugas',
+        'PENGELOLA_ST' => 'Operator',
+        'PETUGAS_UKUR' => 'Petugas Ukur',
     ];
 
     protected function casts(): array
@@ -43,6 +45,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_petugas_ukur' => 'boolean',
         ];
     }
 
@@ -66,6 +69,18 @@ class User extends Authenticatable implements FilamentUser
     public function bisaKelolaSuratTugas(): bool
     {
         return $this->is_active === true && $this->wilayahDikelola()->exists();
+    }
+
+    /** Role utama Petugas Ukur, atau akun lain yang dicentang admin. */
+    public function bisaUkur(): bool
+    {
+        return $this->is_active === true && ($this->role === 'PETUGAS_UKUR' || $this->is_petugas_ukur);
+    }
+
+    /** Role yang pekerjaannya hanya seputar surat tugas, tanpa urusan permohonan plotting. */
+    public function hanyaSuratTugas(): bool
+    {
+        return in_array($this->role, ['PENGELOLA_ST', 'PETUGAS_UKUR'], true);
     }
 
     protected static function booted(): void

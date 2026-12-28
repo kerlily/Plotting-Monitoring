@@ -36,6 +36,7 @@ class UsersTable
                         'PETUGAS' => 'success',
                         'LOKET' => 'primary',
                         'PENGELOLA_ST' => 'info',
+                        'PETUGAS_UKUR' => 'success',
                         default => 'gray',
                     }),
 

@@ -36,7 +36,7 @@ class InputPermohonan extends Page
     {
         $u = auth()->user();
 
-        return (bool) $u?->is_active && ! $u->isPengelolaSt();
+        return (bool) $u?->is_active && ! $u->hanyaSuratTugas();
     }
 
     public function mount(): void

@@ -1,52 +1,33 @@
 @php
     $user = auth()->user();
 
-    $roles = [
-        'ADMIN' => 'Administrator',
-        'KASI' => 'Kepala Seksi',
-        'KOORDINATOR' => 'Koordinator Wilayah',
-        'PETUGAS' => 'Petugas Pemetaan',
-        'LOKET' => 'Loket Pelayanan',
-        'PENGELOLA_ST' => 'Pengelola Surat Tugas',
-    ];
+    $peran = [\App\Models\User::ROLES[$user->role] ?? $user->role];
 
-    $descriptions = [
-        'ADMIN' => 'Kelola akun pengguna dan pantau seluruh aktivitas Monitoring Plotting.',
-        'KASI' => 'Atur koordinator dan petugas di wilayah kerja Anda.',
-        'KOORDINATOR' => 'Tugaskan petugas dan periksa hasil plotting di wilayah Anda.',
-        'PETUGAS' => 'Kerjakan permohonan yang ditugaskan kepada Anda.',
-        'LOKET' => 'Pantau berkas yang sudah selesai dan informasikan ke pemohon.',
-        'PENGELOLA_ST' => 'Buat dan kelola surat tugas pengukuran di wilayah Anda.',
-    ];
+    if ($user->role !== 'PETUGAS_UKUR' && $user->bisaUkur()) {
+        $peran[] = 'Petugas Ukur';
+    }
+    if ($user->role !== 'PENGELOLA_ST' && $user->bisaKelolaSuratTugas()) {
+        $peran[] = 'Operator';
+    }
+
+    $wilayah = in_array($user->role, ['ADMIN', 'LOKET', 'PETUGAS_UKUR'], true)
+        ? 'Seluruh wilayah'
+        : ($user->wilayah?->nama ?? 'Wilayah belum ditentukan');
 @endphp
 
 <x-filament-widgets::widget>
     <x-filament::section>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {{-- gaya ditulis langsung karena panel tidak memakai tema Tailwind sendiri --}}
+        <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between">
             <div>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Dashboard Monitoring Plotting</p>
-                <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Selamat datang, {{ $user->name }}!</h2>
-                <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ $descriptions[$user->role] ?? 'Selamat bekerja.' }}</p>
+                <div style="font-size:1.25rem;font-weight:700">Halo, {{ $user->name }}</div>
+                <div style="font-size:.85rem;opacity:.65">{{ $wilayah }} · {{ now()->translatedFormat('l, j F Y') }}</div>
             </div>
-
-            <div class="flex flex-col gap-2 sm:items-end">
-                <x-filament::badge>{{ $roles[$user->role] ?? $user->role }}</x-filament::badge>
-                @if (! $user->isPengelolaSt() && $user->bisaKelolaSuratTugas())
-                    <x-filament::badge color="info">Pengelola Surat Tugas</x-filament::badge>
-                @endif
-                <span class="text-sm text-gray-500 dark:text-gray-400">NIP: {{ $user->nip }}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+                @foreach ($peran as $p)
+                    <x-filament::badge>{{ $p }}</x-filament::badge>
+                @endforeach
             </div>
-        </div>
-
-        <div class="mt-6 border-t border-gray-200 pt-4 dark:border-gray-700">
-            <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Wilayah Penempatan</p>
-            <p class="mt-1 text-base font-semibold text-gray-900 dark:text-white">
-                @if (in_array($user->role, ['ADMIN', 'LOKET'], true))
-                    Seluruh Wilayah Kerja
-                @else
-                    {{ $user->wilayah?->nama ?? 'Belum ditentukan' }}
-                @endif
-            </p>
         </div>
     </x-filament::section>
 </x-filament-widgets::widget>

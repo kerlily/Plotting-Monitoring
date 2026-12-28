@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\User;
 use App\Models\Wilayah;
+use Closure;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -13,7 +15,10 @@ use Filament\Schemas\Schema;
 class UserForm
 {
     /** Role yang tidak terikat wilayah. */
-    private const TANPA_WILAYAH = ['ADMIN', 'LOKET'];
+    private const TANPA_WILAYAH = ['ADMIN', 'LOKET', 'PETUGAS_UKUR'];
+
+    /** Role yang bisa dicentang sebagai pengelola surat tugas di wilayahnya. */
+    public const BISA_JADI_PENGELOLA = ['KASI', 'KOORDINATOR', 'PETUGAS'];
 
     public static function configure(Schema $schema): Schema
     {
@@ -27,6 +32,7 @@ class UserForm
                 TextInput::make('nip')
                     ->label('NIP')
                     ->required()
+                    ->visible(fn (Get $get): bool => $get('role') !== 'PETUGAS_UKUR')
                     ->rule('regex:/^[0-9]{1,20}$/')
                     ->maxLength(20)
                     ->unique(ignoreRecord: true),
@@ -47,6 +53,32 @@ class UserForm
                     ->visible(fn (Get $get): bool => ! in_array($get('role'), self::TANPA_WILAYAH, true))
                     ->required(fn (Get $get): bool => ! auth()->user()->isKasi()
                         && ! in_array($get('role'), self::TANPA_WILAYAH, true)),
+
+                TextInput::make('email')
+                    ->label('Email (untuk login)')
+                    ->email()
+                    ->required()
+                    ->maxLength(255)
+                    ->unique(ignoreRecord: true)
+                    ->dehydrateStateUsing(fn (?string $state): string => strtolower(trim((string) $state)))
+                    ->visible(fn (Get $get): bool => $get('role') === 'PETUGAS_UKUR'),
+
+                Checkbox::make('is_petugas_ukur')
+                    ->label('Juga Petugas Ukur')
+                    ->visible(fn (Get $get): bool => auth()->user()->isAdmin() && $get('role') !== 'PETUGAS_UKUR'),
+
+                Checkbox::make('jadi_pengelola_st')
+                    ->label('Juga Operator di wilayahnya')
+                    ->dehydrated(false)
+                    ->visible(fn (Get $get): bool => auth()->user()->isAdmin()
+                        && in_array($get('role'), self::BISA_JADI_PENGELOLA, true))
+                    ->rule(fn (Get $get, ?User $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record) {
+                        $lama = Wilayah::find($get('wilayah_id'))?->pengelolaSt;
+
+                        if ($value && $lama?->is_active && ! $lama->is($record)) {
+                            $fail("Wilayah ini sudah punya operator: {$lama->name}.");
+                        }
+                    }),
 
                 TextInput::make('password')
                     ->label('Password')

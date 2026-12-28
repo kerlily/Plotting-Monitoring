@@ -10,6 +10,7 @@ use App\Models\Kecamatan;
 use App\Models\SuratTugas;
 use BackedEnum;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
@@ -27,7 +28,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Filament\Actions\Action;
 
 class SuratTugasResource extends Resource
 {
@@ -38,6 +38,9 @@ class SuratTugasResource extends Resource
     protected static ?string $navigationLabel = 'Surat Tugas';
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
     protected static ?int $navigationSort = 3;
+
+    /** Dua pos biaya yang selalu ada di surat. */
+    private const DI = ['502', '503'];
 
     public static function wilayahId(): ?int
     {
@@ -98,9 +101,9 @@ class SuratTugasResource extends Resource
                         ->latest('id')->value('koordinator_pangkat')),
             ]),
 
-            Section::make('Asisten Surveyor Kadaster')->columns(3)->schema([
-                TextInput::make('asisten_nama')->label('Nama')->required()->maxLength(200),
-                TextInput::make('asisten_nip')->label('NIP (opsional)')->maxLength(30),
+            Section::make('Asisten Surveyor Kadaster')->columns(2)->schema([
+                Select::make('asisten_id')->label('Petugas Ukur')->required()->searchable()
+                    ->options(fn (): array => SuratTugas::pilihanPetugasUkur()),
                 TextInput::make('asisten_pangkat')->label('Pangkat / Golongan (opsional)')->maxLength(100),
             ]),
 
@@ -132,17 +135,14 @@ class SuratTugasResource extends Resource
                 DatePicker::make('tanggal_selesai')->label('Sampai tanggal (opsional)')->afterOrEqual('tanggal_mulai'),
             ]),
 
-            Section::make('Biaya dibebankan pada')->schema([
-                Repeater::make('biaya')->hiddenLabel()->columns(3)
-                    ->minItems(1)->maxItems(5)->defaultItems(1)->reorderable(false)
-                    ->addActionLabel('Tambah DI')
-                    ->schema([
-                        TextInput::make('di')->label('DI')->required()->rule('digits_between:3,5'),
-                        TextInput::make('nomor')->label('Nomor (5 angka)')->required()->rule('digits:5'),
-                        TextInput::make('tahun')->label('Tahun')->required()
-                            ->integer()->minValue(2000)->maxValue(2100)->default(now()->year),
-                    ]),
-            ]),
+            Section::make('Biaya dibebankan pada')->columns(2)->schema(
+                collect(self::DI)->flatMap(fn (string $di, int $i): array => [
+                    TextInput::make("biaya.{$i}.nomor")->label("DI {$di} - nomor")->required()
+                        ->rule('digits_between:1,6')->validationAttribute("nomor DI {$di}"),
+                    TextInput::make("biaya.{$i}.tahun")->label('Tahun')->required()
+                        ->integer()->minValue(2000)->maxValue(2100)->default(now()->year),
+                ])->all()
+            ),
         ]);
     }
 
@@ -159,7 +159,11 @@ class SuratTugasResource extends Resource
                 TextColumn::make('desa.nama')->label('Lokasi')
                     ->formatStateUsing(fn ($state) => Str::title($state))
                     ->description(fn (SuratTugas $record) => Str::title($record->kecamatan->nama)),
-                TextColumn::make('tanggal_mulai')->label('Mulai')->date('d M Y')->sortable(),
+                TextColumn::make('tanggal_mulai')->label('Mulai')->date('d M Y')->sortable()
+                    ->description(fn (SuratTugas $record): ?string => $record->terlambat()
+                        ? 'LEWAT ' . SuratTugas::BATAS_HARI . ' HARI (' . $record->lamaHari() . ' hari)' : null)
+                    ->color(fn (SuratTugas $record): ?string => $record->terlambat() ? 'danger' : null)
+                    ->icon(fn (SuratTugas $record): ?string => $record->terlambat() ? 'heroicon-o-exclamation-triangle' : null),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state): string => SuratTugas::STATUS[$state] ?? $state)
                     ->color(fn (string $state): string => match ($state) {
@@ -173,11 +177,6 @@ class SuratTugasResource extends Resource
                 Action::make('cetak')->label('Cetak PDF')->icon('heroicon-o-printer')
                     ->url(fn (SuratTugas $record): string => route('surat-tugas.cetak', $record), true),
                 EditAction::make(),
-                Action::make('selesai')->label('Selesai')->icon('heroicon-o-check-circle')->color('success')
-                    ->visible(fn (SuratTugas $record): bool => static::canEdit($record))
-                    ->requiresConfirmation()
-                    ->modalDescription('Setelah selesai, surat tidak bisa diedit lagi dan muncul di dasbor Kasi.')
-                    ->action(fn (SuratTugas $record) => $record->update(['status' => 'SELESAI', 'selesai_at' => now()])),
                 Action::make('batalkan')->label('Batalkan')->icon('heroicon-o-x-circle')->color('danger')
                     ->visible(fn (SuratTugas $record): bool => static::canEdit($record))
                     ->requiresConfirmation()
@@ -194,6 +193,10 @@ class SuratTugasResource extends Resource
             $data['jenis_tugas'] = $data['jenis_tugas_lain'];
         }
         unset($data['jenis_tugas_lain']);
+
+        $data['biaya'] = collect(self::DI)
+            ->map(fn (string $di, int $i): array => ['di' => $di] + $data['biaya'][$i])
+            ->all();
 
         return $data;
     }

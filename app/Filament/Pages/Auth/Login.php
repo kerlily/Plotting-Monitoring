@@ -14,11 +14,10 @@ class Login extends BaseLogin
         return $schema
             ->components([
                 TextInput::make('nip')
-                    ->label('NIP')
-                    ->placeholder('Masukkan NIP')
+                    ->label('NIP atau Email')
+                    ->placeholder('Masukkan NIP atau email')
                     ->required()
-                    ->maxLength(20)
-                    ->rule('regex:/^[0-9]+$/')
+                    ->maxLength(255)
                     ->autocomplete('username')
                     ->autofocus(),
 
@@ -31,8 +30,11 @@ class Login extends BaseLogin
 
 protected function getCredentialsFromFormData(array $data): array
 {
+    $isi = trim($data['nip']);
+    $kolom = str_contains($isi, '@') ? 'email' : 'nip';
+
     return [
-        'nip' => $data['nip'],
+        $kolom => $kolom === 'email' ? strtolower($isi) : $isi,
         'password' => $data['password'],
         'is_active' => true, // akun nonaktif otomatis gagal login, pesannya sama
     ];
@@ -41,7 +43,7 @@ protected function getCredentialsFromFormData(array $data): array
     protected function throwFailureValidationException(): never
     {
         throw ValidationException::withMessages([
-            'data.nip' => 'NIP atau password salah.',
+            'data.nip' => 'NIP/email atau password salah.',
         ]);
     }
 }

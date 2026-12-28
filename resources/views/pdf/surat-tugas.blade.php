@@ -105,9 +105,8 @@
         </td>
     </tr>
     <tr>
-        <td><br>
+        <td><br>Mengetahui
             <div class="ruang" style="height:98px"></div>
-            Mengetahui<br>
             Nama Pemohon: {{ mb_strtoupper($s->nama_pemohon) }}
         </td>
         <td class="kanan">Atas Nama Kepala Kantor Pertanahan<br>Kantor Pertanahan Kabupaten Batang<br>Kepala Seksi {{ $seksi }}
