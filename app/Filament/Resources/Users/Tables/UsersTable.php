@@ -25,6 +25,8 @@ class UsersTable
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('email')->label('Email')->placeholder('-')->searchable(),
+
                 TextColumn::make('role')
                     ->label('Role')
                     ->badge()

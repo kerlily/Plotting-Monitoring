@@ -17,6 +17,10 @@ class UserForm
     /** Role yang tidak terikat wilayah. */
     private const TANPA_WILAYAH = ['ADMIN', 'LOKET', 'PETUGAS_UKUR'];
 
+    private const WAJIB_NIP = ['KASI', 'KOORDINATOR', 'PETUGAS', 'PENGELOLA_ST'];
+
+    private const TANPA_NIP = ['LOKET', 'PETUGAS_UKUR'];
+
     /** Role yang bisa dicentang sebagai pengelola surat tugas di wilayahnya. */
     public const BISA_JADI_PENGELOLA = ['KASI', 'KOORDINATOR', 'PETUGAS'];
 
@@ -31,8 +35,9 @@ class UserForm
 
                 TextInput::make('nip')
                     ->label('NIP')
-                    ->required()
-                    ->visible(fn (Get $get): bool => $get('role') !== 'PETUGAS_UKUR')
+                    ->required(fn (Get $get): bool => in_array($get('role'), self::WAJIB_NIP, true))
+                    ->visible(fn (Get $get): bool => ! in_array($get('role'), self::TANPA_NIP, true))
+                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? $state : null)
                     ->rule('regex:/^[0-9]{1,20}$/')
                     ->maxLength(20)
                     ->unique(ignoreRecord: true),
@@ -60,8 +65,7 @@ class UserForm
                     ->required()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)
-                    ->dehydrateStateUsing(fn (?string $state): string => strtolower(trim((string) $state)))
-                    ->visible(fn (Get $get): bool => $get('role') === 'PETUGAS_UKUR'),
+                    ->dehydrateStateUsing(fn (?string $state): string => strtolower(trim((string) $state))),
 
                 Checkbox::make('is_petugas_ukur')
                     ->label('Juga Petugas Ukur')

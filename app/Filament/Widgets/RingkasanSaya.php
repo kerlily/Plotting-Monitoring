@@ -105,14 +105,39 @@ class RingkasanSaya extends StatsOverviewWidget
 
     private function admin(): array
     {
+        $plotting = Permohonan::where('status', '!=', S::Selesai);
+        $selesai = Permohonan::where('status', S::Selesai);
         $surat = SuratTugas::where('status', 'AKTIF');
 
         return [
-            $this->angka('Berkas plotting aktif', Permohonan::where('status', '!=', S::Selesai)->count(), 'warning'),
-            $this->angka('Tugas ukur aktif', (clone $surat)->count(), 'primary'),
+            // plotting
+            $this->angka('Plotting aktif', (clone $plotting)->count(), 'warning'),
+            $this->angka('Belum ditugaskan', (clone $plotting)->where('status', S::Baru)->count(), 'danger'),
+            $this->angka('Plotting selesai bulan ini', $this->bulanIni(clone $selesai), 'success'),
+            $this->angka('Pemohon belum dikabari', (clone $selesai)->whereNull('notif_wa_at')->count(), 'danger'),
+            // surat tugas
+            $this->angka('Surat tugas aktif', (clone $surat)->count(), 'primary'),
             $this->angka('Ukur lewat 14 hari', $this->lewat((clone $surat)->where('tahap_di', 'UKUR')), 'danger'),
+            $this->angka('Surat tugas selesai bulan ini',
+                $this->bulanIni(SuratTugas::where('status', 'SELESAI')), 'success'),
             $this->kuota(null),
+            // akun
+            $this->angka('User aktif', User::where('is_active', true)->count(), 'primary'),
+            $this->wilayahKosong('Wilayah tanpa Kasi', fn ($q) => $q
+                ->whereDoesntHave('users', fn ($u) => $u->where('role', 'KASI')->where('is_active', true))),
+            $this->wilayahKosong('Wilayah tanpa Koordinator', fn ($q) => $q
+                ->whereDoesntHave('users', fn ($u) => $u->where('role', 'KOORDINATOR')->where('is_active', true))),
+            $this->wilayahKosong('Wilayah tanpa Operator', fn ($q) => $q
+                ->whereDoesntHave('pengelolaSt', fn ($u) => $u->where('is_active', true))),
         ];
+    }
+
+    private function wilayahKosong(string $label, \Closure $saring): Stat
+    {
+        $nama = Wilayah::query()->tap($saring)->orderBy('kode')->pluck('nama');
+
+        return $this->angka($label, $nama->count(), 'danger')
+            ->description($nama->isEmpty() ? 'Semua sudah terisi' : $nama->implode(', '));
     }
 
     private function operator(User $u): array

@@ -35,7 +35,7 @@ class MonitoringUkurResource extends Resource
     {
         $u = auth()->user();
 
-        return (bool) $u?->is_active && $u->role !== 'PETUGAS_UKUR'; // petugas ukur punya menu sendiri
+        return (bool) $u?->is_active && ! in_array($u->role, ['PETUGAS_UKUR', 'LOKET'], true); // petugas ukur punya menu sendiri
     }
 
     public static function canView(Model $record): bool { return static::canViewAny(); }
